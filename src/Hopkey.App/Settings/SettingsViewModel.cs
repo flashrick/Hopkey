@@ -242,6 +242,13 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     }
 
     public bool TypeToSearch { get => _draft.Hotkeys.TypeToSearch; set { _draft.Hotkeys.TypeToSearch = value; OnPropertyChanged(); Schedule(); } }
+    public bool DisableInGames { get => _draft.Hotkeys.DisableInGames; set { _draft.Hotkeys.DisableInGames = value; OnPropertyChanged(); Schedule(); } }
+    public bool DisableInFullscreen { get => _draft.Hotkeys.DisableInFullscreen; set { _draft.Hotkeys.DisableInFullscreen = value; OnPropertyChanged(); Schedule(); } }
+    public string HotkeyDisabledApps
+    {
+        get => string.Join(Environment.NewLine, _draft.Hotkeys.DisabledProcesses);
+        set { _draft.Hotkeys.DisabledProcesses = SplitLines(value); Schedule(); }
+    }
     public bool IsElevated => ElevationHelper.IsSelfElevated;
     public string PrivilegeText => IsElevated ? LocalizationManager.T("Settings.Elevated") : LocalizationManager.T("Settings.NotElevated");
     public void RequestRestartElevated() => RestartElevatedRequested?.Invoke();

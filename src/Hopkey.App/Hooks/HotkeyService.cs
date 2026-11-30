@@ -36,6 +36,14 @@ public sealed class HotkeyService : IDisposable
     private HotkeySpec _dialogJump = HotkeySpec.Parse("Ctrl+G");
     private readonly List<int> _registered = new();
 
+    // ---- games / fullscreen: launcher hotkeys off while one is in the foreground ----
+    private readonly GameGuard _guard = new();
+    private readonly DispatcherTimer _guardTimer;
+    /// <summary>Foreground is a game/fullscreen window. Read on the hook thread, written on the UI thread.</summary>
+    private volatile bool _blocked;
+    private HotkeySpec _main, _alt;
+    private bool _paused = true;
+
     /// <summary>Set by QuickSwitchService: the dialog currently in the foreground (or zero).</summary>
     public volatile IntPtr ActiveDialog;
 
@@ -50,23 +58,75 @@ public sealed class HotkeyService : IDisposable
         _ui = ui;
         _filter = OnKey;
         _keyboard.AddFilter(_filter);
+        _main = HotkeySpec.Parse(HotkeySpec.DoubleCtrl);
+        _alt = HotkeySpec.Parse("");
+        // Backstop for the foreground event: a game may go fullscreen a moment after it gets focus, and focus moving
+        // to one of our own windows raises no event. Cheap: one cached lookup per tick.
+        _guardTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => RefreshGameState(), ui);
     }
 
     public void Apply(HotkeySettings s, QuickSwitchSettings qs, bool paused)
     {
         EnsureSource();
-        foreach (var id in _registered) User32.UnregisterHotKey(_source!.Handle, id);
-        _registered.Clear();
+        UnregisterCombos();
 
-        var main = HotkeySpec.Parse(s.Launcher);
-        _doubleCtrlEnabled = !paused && main.IsDoubleCtrl;
+        _paused = paused;
+        _main = HotkeySpec.Parse(s.Launcher);
+        _alt = HotkeySpec.Parse(s.LauncherAlt);
+        _doubleCtrlEnabled = !paused && _main.IsDoubleCtrl;
         _dialogJump = HotkeySpec.Parse(s.DialogJump);
         _dialogJumpEnabled = !paused && qs.Enabled && qs.DialogJumpHotkey && _dialogJump.IsValid && !_dialogJump.IsDoubleCtrl;
-        if (paused) return;
+        _guard.Apply(s);
 
-        if (main.IsValid && !main.IsDoubleCtrl) Register(IdLauncher, main);
-        var alt = HotkeySpec.Parse(s.LauncherAlt);
-        if (alt.IsValid && !alt.IsDoubleCtrl) Register(IdLauncherAlt, alt);
+        _blocked = !paused && _guard.ShouldBlockForeground(out _);
+        if (!paused && _guard.Enabled) _guardTimer.Start(); else _guardTimer.Stop();
+        if (!paused && !_blocked) RegisterCombos(reportFailure: true);
+    }
+
+    /// <summary>UI thread: the foreground window changed (from WinEventHub).</summary>
+    public void OnForeground(IntPtr hwnd)
+    {
+        if (_paused || !_guard.Enabled) return;
+        SetBlocked(_guard.ShouldBlock(hwnd, out var why), why);
+    }
+
+    private void RefreshGameState()
+    {
+        if (_paused || !_guard.Enabled) return;
+        SetBlocked(_guard.ShouldBlockForeground(out var why), why);
+    }
+
+    /// <summary>
+    /// While a game is in front, combinations are unregistered (not just ignored) so the keys reach the game.
+    /// </summary>
+    private void SetBlocked(bool blocked, string why)
+    {
+        if (blocked == _blocked) return;
+        _blocked = blocked;
+        if (blocked)
+        {
+            Logger.Info($"Launcher hotkeys off: foreground is {why}");
+            UnregisterCombos();
+        }
+        else
+        {
+            Logger.Info("Launcher hotkeys back on");
+            RegisterCombos(reportFailure: false);
+        }
+    }
+
+    private void RegisterCombos(bool reportFailure)
+    {
+        if (_source == null || _registered.Count > 0) return;
+        if (_main.IsValid && !_main.IsDoubleCtrl) Register(IdLauncher, _main, reportFailure);
+        if (_alt.IsValid && !_alt.IsDoubleCtrl) Register(IdLauncherAlt, _alt, reportFailure);
+    }
+
+    private void UnregisterCombos()
+    {
+        if (_source == null) return;
+        foreach (var id in _registered) User32.UnregisterHotKey(_source.Handle, id);
+        _registered.Clear();
     }
 
     /// <summary>Check whether a combination can be registered (used by the settings UI).</summary>
@@ -80,7 +140,7 @@ public sealed class HotkeyService : IDisposable
         return ok;
     }
 
-    private void Register(int id, HotkeySpec spec)
+    private void Register(int id, HotkeySpec spec, bool reportFailure)
     {
         if (User32.RegisterHotKey(_source!.Handle, id, spec.Modifiers | User32.MOD_NOREPEAT, spec.VirtualKey))
         {
@@ -90,8 +150,19 @@ public sealed class HotkeyService : IDisposable
         {
             Logger.Warn($"RegisterHotKey failed for {spec}");
             // Only the primary launcher hotkey is worth a balloon; the optional secondary one just logs.
-            if (id == IdLauncher) RegistrationFailed?.Invoke(spec.ToString());
+            if (reportFailure && id == IdLauncher) RegistrationFailed?.Invoke(spec.ToString());
         }
+    }
+
+    /// <summary>UI thread: last check right before showing the launcher.</summary>
+    private void RaiseLauncher()
+    {
+        if (_guard.Enabled && _guard.ShouldBlockForeground(out var why))
+        {
+            SetBlocked(true, why);
+            return;
+        }
+        LauncherRequested?.Invoke();
     }
 
     private void EnsureSource()
@@ -110,7 +181,7 @@ public sealed class HotkeyService : IDisposable
             if (id is IdLauncher or IdLauncherAlt)
             {
                 handled = true;
-                LauncherRequested?.Invoke();
+                RaiseLauncher();
             }
         }
         return IntPtr.Zero;
@@ -141,7 +212,7 @@ public sealed class HotkeyService : IDisposable
         }
 
         // ---- double-tap Ctrl ----
-        if (!_doubleCtrlEnabled) return false;
+        if (!_doubleCtrlEnabled || _blocked) return false;
         if (IsCtrl(e.Vk))
         {
             if (Logger.MinLevel == LogLevel.Debug)
@@ -162,7 +233,7 @@ public sealed class HotkeyService : IDisposable
                 if (_lastTapValid && _ctrlDownAt - _lastTapUpAt < s_doubleTapMs)
                 {
                     _lastTapValid = false;
-                    _ui.BeginInvoke(DispatcherPriority.Send, () => LauncherRequested?.Invoke());
+                    _ui.BeginInvoke(DispatcherPriority.Send, RaiseLauncher);
                 }
                 else
                 {
@@ -182,6 +253,7 @@ public sealed class HotkeyService : IDisposable
     public void Dispose()
     {
         _keyboard.RemoveFilter(_filter);
+        _guardTimer.Stop();
         if (_source != null)
         {
             foreach (var id in _registered) User32.UnregisterHotKey(_source.Handle, id);
