@@ -74,6 +74,7 @@ public sealed class SettingsStore
         s.Search ??= new();
         s.Favorites ??= new();
         s.WebSearch ??= WebSearchEngine.Defaults();
+        s.Hotkeys.DisabledProcesses ??= new();
         s.QuickSwitch.DisabledProcesses ??= new();
         s.QuickSwitch.AutoSwitchExcludedProcesses ??= new();
         s.Index.Roots ??= new();

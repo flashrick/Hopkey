@@ -8,6 +8,7 @@ using Hopkey.Core.Pinyin;
 using Hopkey.Core.Search;
 using Hopkey.Core.Search.Providers;
 using Hopkey.Core.Update;
+using Hopkey.Core.Util;
 
 namespace Hopkey.SelfTest;
 
@@ -55,6 +56,7 @@ public static class Program
             Section("User data export/import", UserDataTests);
             Section("Onboarding", OnboardingTests);
             Section("Updates", UpdateTests);
+            Section("Game detection", GameTests);
         }
         if (perf) Section($"Performance (synthetic {entries:N0} entries)", () => PerfBenchmark(entries));
         if (crawlDir != null) Section($"Crawl benchmark {crawlDir}", () => CrawlBenchmark(crawlDir));
@@ -73,6 +75,25 @@ public static class Program
         ",\"html_url\":\"https://github.com/flashrick/Hopkey/releases/tag/" + tag + "\",\"assets\":[{\"name\":\"" + asset +
         "\",\"size\":1068459,\"browser_download_url\":\"https://" + host + "/flashrick/Hopkey/releases/download/" + tag + "/" + asset + "\"" +
         (digest == null ? "" : ",\"digest\":\"" + digest + "\"") + "}]}";
+
+    private static void GameTests()
+    {
+        Check(GameHeuristics.IsGamePath(@"D:\Program Files (x86)\Steam\steamapps\common\Overcooked\Overcooked.exe"), "steam library game");
+        Check(!GameHeuristics.IsGamePath(@"D:\Program Files (x86)\Steam\steam.exe"), "steam client is not a game");
+        Check(!GameHeuristics.IsGamePath(@"C:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe"), "epic launcher is not a game");
+        Check(GameHeuristics.IsGamePath(@"D:\Game\Wandering Sword\Wandering_Sword\Binaries\Win64\JH-Win64-Shipping.exe"), "unreal shipping build");
+        Check(GameHeuristics.IsGamePath(@"C:\XboxGames\Forza\Content\forza.exe"), "xbox app game");
+        Check(!GameHeuristics.IsGamePath(@"C:\Program Files\Microsoft VS Code\Code.exe"), "editor is not a game");
+        Check(!GameHeuristics.IsGamePath(null), "null path");
+        Check(GameHeuristics.IsListed("Game.exe", new[] { "game" }), "list entry without .exe");
+        Check(GameHeuristics.IsListed("game", new[] { " GAME.EXE " }), "list entry case/space-insensitive");
+        Check(!GameHeuristics.IsListed("gamebar.exe", new[] { "game.exe" }), "no partial list match");
+        var mon = new RECT(0, 0, 1920, 1080);
+        Check(GameHeuristics.CoversMonitor(new RECT(0, 0, 1920, 1080), mon), "borderless fullscreen covers monitor");
+        Check(GameHeuristics.CoversMonitor(new RECT(-8, -8, 1928, 1088), mon), "oversized window covers monitor");
+        Check(!GameHeuristics.CoversMonitor(new RECT(0, 0, 1920, 1040), mon), "maximized above taskbar does not");
+        Check(new HotkeySettings().DisableInGames && new HotkeySettings().DisableInFullscreen, "game/fullscreen guard on by default");
+    }
 
     private static void UpdateTests()
     {

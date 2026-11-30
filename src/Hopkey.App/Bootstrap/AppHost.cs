@@ -93,6 +93,7 @@ public sealed class AppHost
         _keyboard = new KeyboardHook(_hookThread);
         _hotkeys = new HotkeyService(_keyboard, _ui);
         _hotkeys.LauncherRequested += () => { ToggleLauncher(); _onboarding?.NotifyLauncherHotkey(); };
+        _winEvents.Foreground += hwnd => _hotkeys.OnForeground(hwnd);
         _hotkeys.RegistrationFailed += spec => _tray.ShowBalloon(LocalizationManager.F("Tray.HotkeyConflict", spec), true);
         _explorer = new ExplorerService(_history);
         _quickSwitch = new QuickSwitchService(_ui, _winEvents, _explorer, _hotkeys, _history, _settings);

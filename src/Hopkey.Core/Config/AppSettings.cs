@@ -43,6 +43,12 @@ public sealed class HotkeySettings
     public string LauncherAlt { get; set; } = "Ctrl+Alt+Space";
     public string DialogJump { get; set; } = "Ctrl+G";
     public bool TypeToSearch { get; set; } = true;
+    /// <summary>No launcher hotkey (double Ctrl or combinations) while a detected game is in the foreground.</summary>
+    public bool DisableInGames { get; set; } = true;
+    /// <summary>No launcher hotkey while any fullscreen window (exclusive or borderless) is in the foreground.</summary>
+    public bool DisableInFullscreen { get; set; } = true;
+    /// <summary>Extra programs (exe names) where launcher hotkeys are off.</summary>
+    public List<string> DisabledProcesses { get; set; } = new();
 }
 
 public sealed class QuickSwitchSettings

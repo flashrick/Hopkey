@@ -69,6 +69,13 @@
                                 <TextBlock Text="{Binding HotkeyError}" Foreground="{DynamicResource Brush.Error}" Margin="0,4,0,0" TextWrapping="Wrap" />
                                 <Rectangle Height="1" Margin="-20,8,-20,6" Fill="{DynamicResource Brush.Divider}" />
                                 <CheckBox Content="{DynamicResource S.Settings.TypeToSearch}" IsChecked="{Binding TypeToSearch}" />
+                                <Rectangle Height="1" Margin="-20,8,-20,6" Fill="{DynamicResource Brush.Divider}" />
+                                <CheckBox Content="{DynamicResource S.Settings.DisableInGames}" IsChecked="{Binding DisableInGames}" />
+                                <CheckBox Content="{DynamicResource S.Settings.DisableInFullscreen}" IsChecked="{Binding DisableInFullscreen}" Margin="0,6,0,0" />
+                                <TextBlock Style="{StaticResource Hk.Hint}" Text="{DynamicResource S.Settings.HotkeyDisabledApps}" Margin="0,10,0,4" TextWrapping="Wrap" />
+                                <TextBox Height="60" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                         FontFamily="{DynamicResource Font.Mono}" FontSize="12"
+                                         Text="{Binding HotkeyDisabledApps, UpdateSourceTrigger=LostFocus}" />
                             </StackPanel>
                         </Border>
 
