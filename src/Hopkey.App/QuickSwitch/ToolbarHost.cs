@@ -72,6 +72,12 @@ public sealed class ToolbarHost : IDisposable
             w.SetRecommended(recommended);
             w.SetElevatedWarning(dlg.TargetElevated);
             w.SetBusy(false);
+            // Lift the toolbar to the top of its band before (re)showing it. A hidden toolbar keeps whatever z-slot it
+            // last had, usually far down the stack; Windows keeps an owned window above its owner, so showing it there
+            // (SW_SHOWNA keeps the slot) drags the dialog, and the dialog's app, down beneath other apps' windows:
+            // the dialog seems to vanish behind them. AttachTo only runs while the dialog is foreground (top of the
+            // non-topmost band), so the top of the band is directly above it.
+            User32.SetWindowPos(w.Handle, User32.HWND_TOP, 0, 0, 0, 0, User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE);
             if (!w.IsVisible)
             {
                 w.Show();
