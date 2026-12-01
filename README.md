@@ -1,50 +1,165 @@
+<div align="center">
+
+<img src="assets/icon/hopkey-512.png" width="112" alt="Hopkey icon">
+
 # Hopkey
 
-A Listary-style file search launcher and file dialog enhancer for Windows 10/11 (x64). C# / .NET 10 / WPF, zero third-party code dependencies (the only third-party content is the pinyin table, see Credits).
+**Find any file, folder or app in a keystroke — and jump to it from any Open/Save dialog.**
 
-The full design is in [docs/PLAN.md](docs/PLAN.md).
+A fast, keyboard-first file search launcher for Windows 10/11, with pinyin search.
+
+[![Latest release](https://img.shields.io/github/v/release/flashrick/Hopkey?label=release)](https://github.com/flashrick/Hopkey/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/flashrick/Hopkey/total)](https://github.com/flashrick/Hopkey/releases)
+[![CI](https://github.com/flashrick/Hopkey/actions/workflows/ci.yml/badge.svg)](https://github.com/flashrick/Hopkey/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[Download](https://github.com/flashrick/Hopkey/releases/latest) ·
+[Features](#features) ·
+[Keyboard shortcuts](#keyboard-shortcuts) ·
+[Privacy](#privacy) ·
+[Code signing policy](#code-signing-policy) ·
+[Build from source](#build-from-source)
+
+</div>
+
+---
+
+## Install
+
+1. Install the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) if you don't have it.
+2. Download `Hopkey-vX.Y.Z-win-x64.zip` from the [latest release](https://github.com/flashrick/Hopkey/releases/latest).
+3. Unzip it into any folder (for example `D:\Program Files\Hopkey`) and run `Hopkey.exe`.
+
+A short guide opens on first launch. Double-tap <kbd>Ctrl</kbd> to search. Later versions install themselves from the
+tray menu (**Update to vX.Y.Z**) — no need to download again.
+
+> [!NOTE]
+> Every release zip is built from the tagged source by [GitHub Actions](https://github.com/flashrick/Hopkey/actions/workflows/release.yml),
+> not on anyone's PC. Hopkey uses a global keyboard hook (for the double-<kbd>Ctrl</kbd> hotkey) and can register
+> itself to start at logon, so some antivirus products' machine-learning heuristics may flag it. See
+> [Code signing policy](#code-signing-policy) and [Privacy](#privacy) for exactly what it does.
 
 ## Features
 
-- **QuickSwitch (Open/Save dialog enhancement)**: a floating toolbar sits under the dialog with the open Explorer folders, favorites, recent folders, and a recommended folder. Also supports jumping with Ctrl+G, following Explorer when you switch back to the dialog, an optional auto-jump when the dialog opens, and per-app opt-outs.
-- **Folder exclusion**: rules by path, name wildcard, path wildcard (`**\obj`), or regex, plus switches for hidden and system files. Exclusions apply at index time and as a search-time filter. Adding a rule prunes the index immediately; removing one restores entries incrementally. Rules can be imported and exported.
-- **Indexing**: when run as administrator, it reads the NTFS MFT (`FSCTL_ENUM_USN_DATA`) and follows the USN journal for real-time updates. Otherwise it uses a parallel crawler plus `FileSystemWatcher`. The index uses a struct-of-arrays layout with char arenas and is cached as raw binary.
-- **Launcher**: opened by double-tapping Ctrl (or a key combination). Search runs a vectorized parallel scan, then precise scoring. Supports pinyin (initials, full or mixed: `bg`, `baogao`, `bgao` → 报告; polyphones such as 行 xing/hang), abbreviations (`ppt` → PowerPoint, `vscode` → Visual Studio Code, plus common ones like `xls` → Excel, `cmd` → Command Prompt) for apps, favorites and history, programs first (`.exe`, then `.lnk`, rank above documents), multiple keywords, path keywords, `folder:`/`file:`/`app:`/`ext:`, history-based ranking, an action menu (Tab or right-click; includes Delete — Shift+Del — which sends the item to the Recycle Bin and drops it from the index), web search (`g`/`bd`/`bing`/`gh`) and a calculator. When results span several types, filter chips (All / Folders / Apps / PDF …) switch the search to one type; the chips you click most move to the front (Ctrl+Tab cycles them). Results can optionally show date created/modified and size, and can be sorted by those within each keyword-match level.
-- **Type-to-search**: start typing in an Explorer window or a file dialog and the results navigate that same window.
-- **Getting started guide**: on the first launch a short three-page guide lets you try the hotkey, shows where the tray icon is (on Windows 11 it detects whether the icon is hidden behind `^` and links to taskbar settings), and lists the main tricks. Reopen it from the tray menu or Settings → About.
-- **User data export/import**: Settings → About saves all configuration (options, hotkeys, exclusion rules, favorites, web search) and usage preferences (launch history, query associations, recent folders, filter habits) to one file, for backup or moving to another PC. Importing backs up the current data first.
-- **Updates**: shortly after startup and then daily (can be turned off in Settings → About), Hopkey asks GitHub Releases whether a newer version exists. When you choose to update, it downloads the release zip, checks its SHA-256 against GitHub's asset digest, exits, and the new `Hopkey.exe` replaces the files in the current install folder (whatever it is called), rolling back if anything fails, then restarts Hopkey. No scripts or extra tools are involved.
-- Settings window with live apply, light/dark themes, Chinese/English UI, tray icon, autostart, and restart as administrator.
+### Launcher
 
-## Build
+- **Instant search** over every file and folder on your NTFS drives. Run as administrator, Hopkey reads the MFT
+  directly and follows the USN journal, so the index is ready in seconds and stays live. Otherwise it crawls in
+  parallel and watches for changes.
+- **Pinyin** — initials, full or mixed (`bg`, `baogao`, `bgao` → 报告), including polyphones (行 xing/hang).
+- **Abbreviations** for apps: `ppt` → PowerPoint, `vscode` → Visual Studio Code, `cmd` → Command Prompt. Programs
+  rank above documents.
+- **Filters**: several keywords, path keywords, `folder:` `file:` `app:` `ext:`, and one-click type chips
+  (All / Folders / Apps / PDF …) that learn which ones you use.
+- **Learns from you**: results you open often move up.
+- **Actions** on any result: open, open folder, run as administrator, copy path or file, open in terminal,
+  properties, exclude, add to favorites, delete to Recycle Bin.
+- **Web search and calculator**: `g`, `bd`, `bing`, `gh` keywords, plus inline math.
+
+### QuickSwitch for Open/Save dialogs
+
+- A toolbar under every file dialog lists your open Explorer folders, favorites, recent folders and a suggested folder.
+- <kbd>Ctrl</kbd>+<kbd>G</kbd> jumps the dialog to the folder you were just looking at in Explorer; optional auto-jump
+  when the dialog opens.
+- **Type-to-search**: start typing in Explorer or a file dialog, and the result opens in that same window.
+
+### Everyday
+
+- **Stays out of games**: hotkeys switch off while a game or fullscreen app is in front.
+- **Exclusions** by path, name, wildcard (`**\obj`) or regex; applied immediately.
+- **Updates in place** from GitHub Releases, verified by SHA-256 and rolled back if anything fails.
+- **Backup**: export and import all settings and usage history as one file.
+- Light and dark themes, English and Chinese UI, tray icon, autostart.
+
+## Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| <kbd>Ctrl</kbd> <kbd>Ctrl</kbd> (double-tap) | Open the launcher (configurable) |
+| <kbd>Enter</kbd> | Open the selected result |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Open its folder |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> | Run as administrator |
+| <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>9</kbd> | Open result 1–9 |
+| <kbd>Tab</kbd> or <kbd>→</kbd> | Show actions for the selected result |
+| <kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | Next / previous type filter |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy the path |
+| <kbd>Shift</kbd>+<kbd>Del</kbd> | Move to Recycle Bin |
+| <kbd>Esc</kbd> | Clear the query, then close |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd> (in a file dialog) | Jump to the current Explorer folder |
+
+## Privacy
+
+Hopkey runs entirely on your PC. It has no account, no telemetry, no analytics and no crash reporting.
+
+This program will not transfer any information to other networked systems unless specifically requested by the user
+or the person installing or operating it.
+
+The only network traffic Hopkey makes:
+
+| What | When | Sent |
+|---|---|---|
+| Update check: `GET api.github.com/repos/flashrick/Hopkey/releases/latest` | Shortly after start, then daily. Off in **Settings → About**. | Only the HTTP request itself, with `User-Agent: Hopkey/<version>`. |
+| Update download from `github.com` | Only when you choose **Update** | Same as above |
+| Web search (`g`, `bing`, …) | Only when you run one | Opens your default browser at that search engine |
+
+Everything Hopkey stores stays local:
+
+- Settings and history: `%AppData%\Hopkey\`
+- Index cache, logs and staged updates: `%LocalAppData%\Hopkey\`
+
+Delete those two folders (and Hopkey's own folder) to remove all traces. If you turned on autostart, turn it off in
+Settings first, which removes the `Run` entry or the logon task.
+
+### What Hopkey changes on your system
+
+Nothing, until you turn it on in Settings:
+
+| Setting | Off by default | What it does |
+|---|---|---|
+| Start with Windows | ✓ | Adds `Hopkey` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` |
+| Start as administrator at logon | ✓ | Registers a `Hopkey` scheduled task (needs your UAC approval) |
+| Run as administrator | ✓ | Restarts Hopkey elevated so it can read the NTFS MFT (needs your UAC approval) |
+
+The keyboard hook only watches for Hopkey's own hotkeys and the type-to-search keys. Keystrokes are never stored or
+sent anywhere.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Only binaries built by this repository's [Release workflow](.github/workflows/release.yml) from a tagged commit are
+  signed: `Hopkey.exe`, `Hopkey.dll`, `Hopkey.Core.dll`.
+- Every signing request is approved by hand.
+
+Team roles:
+
+| Role | Members |
+|---|---|
+| Committers and reviewers | [@flashrick](https://github.com/flashrick) |
+| Approvers | [@flashrick](https://github.com/flashrick) |
+
+All team members use multi-factor authentication on GitHub and SignPath. Changes from outside contributors are
+merged only through a reviewed pull request. See [Privacy](#privacy) for what the program does and doesn't send.
+
+## Build from source
+
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows.
 
 ```powershell
 dotnet build Hopkey.sln -c Release
-```
-
-## Run
-
-```powershell
 dotnet run --project src/Hopkey.App -c Release
+dotnet run --project tests/Hopkey.SelfTest -c Release --no-build   # self-test + performance benchmark
+dotnet publish src/Hopkey.App -c Release -o publish                # ReadyToRun build, as released
 ```
 
-## Publish (ReadyToRun)
-
-```powershell
-dotnet publish src/Hopkey.App -c Release -o publish
-```
-
-Releases are tagged `vX.Y.Z` and carry the zipped publish folder as `Hopkey-vX.Y.Z-win-x64.zip`: the built-in updater looks for exactly that asset name, and for GitHub's SHA-256 digest of it.
-
-## Data locations
-
-- Settings and history: `%AppData%\Hopkey\`
-- Index cache and logs: `%LocalAppData%\Hopkey\` (downloaded updates are staged in its `updates` folder and removed after the update)
+C# / .NET 10 / WPF, with no third-party code dependencies. The design is in [docs/PLAN.md](docs/PLAN.md), and the
+release process (including signing) in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE).
 
-## Credits
-
-The character → pinyin table (`src/Hopkey.Core/Pinyin/pinyin-data.txt`) is generated by `tools/gen-pinyin.cs` from [mozillazg/pinyin-data](https://github.com/mozillazg/pinyin-data), MIT license ([copy](src/Hopkey.Core/Pinyin/pinyin-data.LICENSE.txt)).
+The character → pinyin table (`src/Hopkey.Core/Pinyin/pinyin-data.txt`) is generated by `tools/gen-pinyin.cs` from
+[mozillazg/pinyin-data](https://github.com/mozillazg/pinyin-data), MIT license
+([copy](src/Hopkey.Core/Pinyin/pinyin-data.LICENSE.txt)).

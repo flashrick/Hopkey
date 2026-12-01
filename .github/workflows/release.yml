@@ -1,0 +1,104 @@
+name: Release
+
+# Builds the release zip from source for a vX.Y.Z tag, has it code-signed by SignPath (once the
+# SIGNPATH_* settings exist), and attaches it to the GitHub release of that tag.
+# See docs/RELEASING.md.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)build, e.g. v0.8.0
+        required: true
+
+permissions:
+  contents: write   # create the release / upload the asset
+  actions: read     # SignPath reads the uploaded build artifact
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check the tag matches the project version
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ("v$version" -ne $env:TAG) { throw "Tag $env:TAG does not match <Version>$version</Version> in Directory.Build.props" }
+
+      - name: Build
+        run: dotnet build Hopkey.sln -c Release
+
+      - name: Self-test
+        run: dotnet run --project tests/Hopkey.SelfTest -c Release --no-build -- --no-perf
+
+      - name: Publish
+        run: dotnet publish src/Hopkey.App -c Release -o publish
+
+      - name: Upload unsigned build
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hopkey-${{ env.TAG }}-unsigned
+          path: publish/
+          if-no-files-found: error
+
+      # Runs only once the SignPath project is set up (repository variables + secret, see docs/RELEASING.md).
+      # Every signing request waits for manual approval in SignPath.
+      - name: Sign with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 86400
+          output-artifact-directory: signed
+
+      - name: Verify signatures
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        run: |
+          foreach ($f in 'Hopkey.exe', 'Hopkey.dll', 'Hopkey.Core.dll') {
+            $s = Get-AuthenticodeSignature (Join-Path signed $f)
+            if ($s.Status -ne 'Valid') { throw "$f is not validly signed: $($s.Status) $($s.StatusMessage)" }
+            Write-Host "$f signed by $($s.SignerCertificate.Subject)"
+          }
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          $dir = if (Test-Path signed) { 'signed' } else { 'publish' }
+          Compress-Archive -Path "$dir/*" -DestinationPath "Hopkey-$env:TAG-win-x64.zip"
+          Get-FileHash "Hopkey-$env:TAG-win-x64.zip" -Algorithm SHA256 | Format-List
+
+      # The built-in updater looks for exactly Hopkey-vX.Y.Z-win-x64.zip. If the release already exists
+      # (notes written by hand), the zip is attached to it; otherwise a draft release is created.
+      - name: Attach to GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = "Hopkey-$env:TAG-win-x64.zip"
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG $zip --clobber
+          } else {
+            gh release create $env:TAG $zip --draft --title "Hopkey $env:TAG" --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
