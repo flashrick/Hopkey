@@ -1,7 +1,7 @@
 ﻿<Project>
   <!--
     Shared assembly metadata for every project. These fields end up in each PE file's version resource
-    (File 鈫?Properties 鈫?Details) and are what code signing (SignPath) checks before it signs a file,
+    (File > Properties > Details) and are what code signing (SignPath) checks before it signs a file,
     so keep them consistent. Bump the version here, and only here, for a release.
   -->
   <PropertyGroup>
