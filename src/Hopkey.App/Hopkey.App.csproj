@@ -27,8 +27,9 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- WFO0003: DPI awareness is declared in app.manifest on purpose (WPF host, PerMonitorV2) -->
     <NoWarn>$(NoWarn);SYSLIB1054;CA1416;WFO0003</NoWarn>
-    <Version>0.8.0</Version>
-    <Product>Hopkey</Product>
+    <!-- Version, Product, Company, Copyright: Directory.Build.props -->
+    <AssemblyTitle>Hopkey</AssemblyTitle>
+    <Description>Hopkey - file search launcher and Open/Save dialog helper for Windows</Description>
   </PropertyGroup>
 
   <ItemGroup>

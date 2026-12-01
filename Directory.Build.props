@@ -1,0 +1,22 @@
+﻿<Project>
+  <!--
+    Shared assembly metadata for every project. These fields end up in each PE file's version resource
+    (File 鈫?Properties 鈫?Details) and are what code signing (SignPath) checks before it signs a file,
+    so keep them consistent. Bump the version here, and only here, for a release.
+  -->
+  <PropertyGroup>
+    <Version>0.8.1</Version>
+    <Product>Hopkey</Product>
+    <Company>Hopkey contributors</Company>
+    <Authors>flashrick</Authors>
+    <Copyright>Copyright (c) 2026 Hopkey contributors. MIT License.</Copyright>
+    <NeutralLanguage>en</NeutralLanguage>
+    <RepositoryUrl>https://github.com/flashrick/Hopkey</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/flashrick/Hopkey</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- Deterministic, CI-reproducible builds (no local paths baked into the binaries) -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>

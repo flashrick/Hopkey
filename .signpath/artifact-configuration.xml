@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration for Hopkey (paste into the SignPath project's artifact configuration).
+  The input is the GitHub Actions artifact of the release workflow: the contents of the publish folder.
+  Only Hopkey's own binaries are signed; each must carry Hopkey's product name (set in Directory.Build.props).
+  Reference: https://about.signpath.io/documentation/artifact-configuration/reference
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file-set>
+      <include path="Hopkey.exe" product-name="Hopkey" />
+      <include path="Hopkey.dll" product-name="Hopkey" />
+      <include path="Hopkey.Core.dll" product-name="Hopkey" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

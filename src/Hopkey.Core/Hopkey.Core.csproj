@@ -8,6 +8,8 @@
     <PlatformTarget>x64</PlatformTarget>
     <RootNamespace>Hopkey.Core</RootNamespace>
     <IsTrimmable>false</IsTrimmable>
+    <AssemblyTitle>Hopkey Core</AssemblyTitle>
+    <Description>Hopkey core library: file index, search, settings and updates</Description>
   </PropertyGroup>
 
   <ItemGroup>
