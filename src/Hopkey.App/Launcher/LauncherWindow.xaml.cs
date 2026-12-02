@@ -379,7 +379,7 @@ public partial class LauncherWindow : Window
             if (hide) HideLauncher();
             else
             {
-                if (action is ResultActionKind.ExcludeFolder or ResultActionKind.ToggleFavorite or ResultActionKind.RemoveHistory or ResultActionKind.Delete)
+                if (action is ResultActionKind.ExcludeFolder or ResultActionKind.ToggleFavorite or ResultActionKind.RemoveHistory or ResultActionKind.ToggleHideFromHistory or ResultActionKind.Delete)
                 {
                     _vm.ActionMode = false;
                     _vm.SearchNow();

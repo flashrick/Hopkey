@@ -403,7 +403,7 @@ public sealed class LauncherViewModel : ObservableObject
         if (sel == null) return false;
         var r = sel.Result;
         bool fav = r.Path != null && _settings.Current.Favorites.Any(f => PathUtil.Equal(f.Path, r.Path));
-        Actions = ResultActions.For(r, fav, r.Path != null && _history.HasUsage(r.Path));
+        Actions = ResultActions.For(r, fav, r.Path != null && _history.HasUsage(r.Path), r.Path != null && _history.IsHidden(r.Path));
         SelectedActionIndex = 0;
         ActionMode = Actions.Count > 0;
         return ActionMode;

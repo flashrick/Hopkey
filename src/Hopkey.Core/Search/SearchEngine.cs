@@ -6,7 +6,10 @@ using Hopkey.Core.Util;
 
 namespace Hopkey.Core.Search;
 
-/// <summary>Runs providers concurrently, merges, applies history boost and exclusion post-filter, de-duplicates.</summary>
+/// <summary>
+/// Runs providers concurrently, merges, applies history boost and exclusion post-filter, de-duplicates.
+/// Favorites (files and folders) that match are listed before every other file/folder/app result.
+/// </summary>
 public sealed class SearchEngine
 {
     private readonly ISearchProvider[] _providers;
@@ -49,6 +52,13 @@ public sealed class SearchEngine
         var byKey = new Dictionary<string, SearchResult>(StringComparer.OrdinalIgnoreCase);
         var others = new List<SearchResult>();
         bool boost = settings.Search.UseHistoryBoost && q.Keywords.Count > 0;
+        HashSet<string>? favorites = null;
+        if (settings.Favorites.Count > 0)
+        {
+            favorites = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var f in settings.Favorites)
+                if (!string.IsNullOrEmpty(f.Path)) favorites.Add(PathUtil.TrimEndSeparator(f.Path));
+        }
         foreach (var bucket in buckets)
         {
             if (bucket == null) continue;
@@ -57,6 +67,7 @@ public sealed class SearchEngine
                 if (r.Path == null || r.Kind is ResultKind.Web or ResultKind.Calculator or ResultKind.Command) { others.Add(r); continue; }
                 if (r.IsFileSystem && matcher.IsExcludedPath(r.Path, r.Kind == ResultKind.Folder)) continue;
                 if (boost) r.Score += _history.GetBoost(r.Path, q.Normalized);
+                if (favorites != null && favorites.Contains(PathUtil.TrimEndSeparator(r.Path))) r.IsFavorite = true;
                 if (byKey.TryGetValue(r.Path, out var existing))
                 {
                     // Prefer the richer entry (higher score; keep favorite/group flags).
@@ -70,9 +81,24 @@ public sealed class SearchEngine
         all.AddRange(byKey.Values);
         all.Sort((a, b) => b.Score.CompareTo(a.Score));
         ResultSorter.Apply(all, q, sortMode, ct);
+        if (favorites != null) FavoritesFirst(all);
         if (all.Count > max) all.RemoveRange(max, all.Count - max);
         LastSearchTime = sw.Elapsed;
         return all;
+    }
+
+    /// <summary>
+    /// Stable partition: calculator/web answers stay on top, then favorites, then everything else; each part keeps its order.
+    /// </summary>
+    public static void FavoritesFirst(List<SearchResult> results)
+    {
+        static int Rank(SearchResult r) => r.Kind is ResultKind.Web or ResultKind.Calculator ? 0 : r.IsFavorite ? 1 : 2;
+        bool needed = false;
+        for (int i = 1; i < results.Count && !needed; i++) needed = Rank(results[i]) < Rank(results[i - 1]);
+        if (!needed) return;
+        var ordered = results.Select((r, i) => (r, i)).OrderBy(x => Rank(x.r)).ThenBy(x => x.i).Select(x => x.r).ToList();
+        results.Clear();
+        results.AddRange(ordered);
     }
 
     private static IReadOnlyList<SearchResult> SafeSearch(ISearchProvider p, SearchQuery q, int max, CancellationToken ct)

@@ -104,6 +104,8 @@ public sealed class HistorySearchProvider : ISearchProvider
             if (s < 0) continue;
             bool dir = Directory.Exists(f.Path);
             if (dir ? q.Type == TypeFilter.File : q.Type == TypeFilter.Folder) continue;
+            if (q.Type == TypeFilter.App) continue;
+            if (q.Extensions != null && (dir || !q.Extensions.Any(e => f.Path.EndsWith(e, StringComparison.OrdinalIgnoreCase)))) continue;
             list.Add(new SearchResult
             {
                 Kind = dir ? ResultKind.Folder : ResultKind.File, Title = title, Subtitle = f.Path, Path = f.Path,
@@ -132,7 +134,8 @@ public sealed class HistorySearchProvider : ISearchProvider
         return list;
     }
 
-    private static double MatchName(string name, SearchQuery q, List<(int, int)> hl)
+    /// <summary>Small-set name match (no fuzzy): keywords against name, pinyin initials/full pinyin, acronym. -1 = no match.</summary>
+    public static double MatchName(string name, SearchQuery q, List<(int, int)> hl)
     {
         var lower = QueryParser.Lower(name);
         return NameMatcher.ScoreItem(name, lower, PinyinHelper.GetInitials(name),

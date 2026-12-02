@@ -15,14 +15,14 @@ namespace Hopkey.App.Launcher;
 public enum ResultActionKind
 {
     Open, OpenFolder, RunAsAdmin, CopyPath, CopyFile, OpenInTerminal, Properties, ExcludeFolder, ToggleFavorite,
-    OpenFileLocation, SearchWeb, CopyResult, RemoveHistory, Delete,
+    OpenFileLocation, SearchWeb, CopyResult, RemoveHistory, ToggleHideFromHistory, Delete,
 }
 
 public static class ResultActions
 {
     private static readonly HashSet<string> s_adminExt = new(StringComparer.OrdinalIgnoreCase) { ".exe", ".lnk", ".bat", ".cmd", ".ps1", ".msi", ".com" };
 
-    public static List<ActionItemViewModel> For(SearchResult r, bool isFavorite, bool inHistory)
+    public static List<ActionItemViewModel> For(SearchResult r, bool isFavorite, bool inHistory, bool hiddenFromHistory)
     {
         var list = new List<ActionItemViewModel>();
         void A(ResultActionKind k, string key, string glyph, string? shortcut = null) =>
@@ -68,6 +68,8 @@ public static class ResultActions
                 break;
         }
         if (inHistory) A(ResultActionKind.RemoveHistory, "Action.RemoveHistory", "");
+        if (r.Path != null && r.Kind is ResultKind.File or ResultKind.Folder or ResultKind.App)
+            A(ResultActionKind.ToggleHideFromHistory, hiddenFromHistory ? "Action.ShowInHistory" : "Action.HideFromHistory", hiddenFromHistory ? "" : "");
         return list;
     }
 }
@@ -169,11 +171,11 @@ public sealed class ActionExecutor
             case ResultActionKind.ToggleFavorite:
             {
                 if (path == null) return false;
-                var target = r.Kind == ResultKind.File ? PathUtil.GetParent(path) ?? path : path;
-                if (r.Kind == ResultKind.File && r.IsFavorite) target = path;
+                // Files are favorited themselves (not their folder); favorites are listed first in results.
+                var target = PathUtil.TrimEndSeparator(path);
                 _settings.Update(s =>
                 {
-                    int idx = s.Favorites.FindIndex(f => PathUtil.Equal(f.Path, target) || PathUtil.Equal(f.Path, path));
+                    int idx = s.Favorites.FindIndex(f => PathUtil.Equal(f.Path, target));
                     if (idx >= 0) s.Favorites.RemoveAt(idx);
                     else s.Favorites.Add(new FavoriteItem(target));
                 });
@@ -188,6 +190,9 @@ public sealed class ActionExecutor
                 return true;
             case ResultActionKind.RemoveHistory:
                 if (path != null) _history.Remove(path);
+                return false;
+            case ResultActionKind.ToggleHideFromHistory:
+                if (path != null) _history.SetHidden(path, !_history.IsHidden(path));
                 return false;
             case ResultActionKind.Delete:
             {

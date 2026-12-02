@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Hopkey 悬浮球 + 收藏面板 — UI 样稿</title>
+<!--
+  Static design mockup for docs/FAVORITES-PANEL.md. No network resources.
+  All colors are copied from src/Hopkey.App/Infrastructure/ThemeManager.cs (CreateDictionary) and
+  the tray palette in Tray/TrayMenuRenderer.cs; radii/sizes from Themes/Controls.xaml, SettingsControls.xaml
+  and Launcher/LauncherWindow.xaml. CSS variable names mirror the WPF brush keys (Brush.X -> --x).
+-->
+<style>
+/* ===================== Theme tokens (= ThemeManager.CreateDictionary) ===================== */
+:root[data-theme="light"] {
+  --window-bg: linear-gradient(180deg, #FDFDFF 0%, #F6F5FD 100%);   /* Brush.WindowBg */
+  --card: #FFFFFF; --card-alt: #F1F0F9; --selected: #E6E4FF; --hover: #EEEDFA;
+  --accent: #4F46E5; --accent-text: #FFFFFF; --text: #17162B; --subtext: #5E5B7E;
+  --border: #E0DEF0; --surface: #F8F7FD; --footer: #F4F3FB; --divider: #E9E7F5; --text-faint: #706E94;
+  --plate: #FFFFFF; --plate-edge: #D9D6F2; --key-face: #FFFFFF; --key-edge: #D4D1EC; --key-text: #4A4766;
+  --accent-fill: #4F46E5; --accent-fill-hover: #4338CA; --accent-fill-edge: #3730A3;
+  --accent-soft: rgba(79,70,229,.10);            /* #1A4F46E5 */
+  --success: #0F7B4F; --warning: #9D5D00; --warning-soft: rgba(157,93,0,.10); /* #1A9D5D00 */
+  --scroll-thumb: #C9C6E4; --scroll-thumb-hover: #A9A5D4;
+  --hop1: #4F46E5; --hop2: #8B5CF6; --hop3: #06B6D4;               /* Brush.Hop  (horizontal) */
+  --hopv1: #06B6D4; --hopv2: #6366F1; --hopv3: #4F46E5;            /* Brush.HopV (vertical)   */
+  --rim: transparent;                                              /* Brush.RimLight = #00FFFFFF */
+  --aurora: rgba(99,102,241,.10);                                  /* Brush.Aurora #1A6366F1 */
+  --dwm-border: #D4D1EC;                                           /* ThemeManager.PopupBorderColor */
+  --tray-hover: #E6E4FF;                                           /* TrayMenuRenderer palette Hover */
+  --wall: radial-gradient(70% 90% at 20% 10%, #DCE3FF 0%, transparent 60%),
+          radial-gradient(60% 80% at 85% 30%, #F4E2FF 0%, transparent 60%),
+          radial-gradient(70% 70% at 60% 100%, #D4F1FB 0%, transparent 60%), #EEF0FA;
+  --taskbar: rgba(243,243,243,.86); --taskbar-text: #1B1B1B;
+  --desk-label: #1B1B1B; --desk-label-shadow: none;
+}
+:root[data-theme="dark"] {
+  --window-bg: linear-gradient(180deg, #1A1934 0%, #141328 100%);
+  --card: #17162C; --card-alt: #1D1C36; --selected: #2A2766; --hover: #211F40;
+  --accent: #A5B4FC; --accent-text: #FFFFFF; --text: #ECEBFF; --subtext: #9D9BC7;
+  --border: #2C2A4F; --surface: #121124; --footer: #121124; --divider: #232142; --text-faint: #7C7AA8;
+  --plate: #1E1D3A; --plate-edge: #34315F; --key-face: #232144; --key-edge: #3A3768; --key-text: #C9C7EE;
+  --accent-fill: #5558E8; --accent-fill-hover: #6366F1; --accent-fill-edge: #3B37B5;
+  --accent-soft: rgba(99,102,241,.24);           /* #3D6366F1 */
+  --success: #34D399; --warning: #FBBF24; --warning-soft: rgba(251,191,36,.20); /* #33FBBF24 */
+  --scroll-thumb: #3A3768; --scroll-thumb-hover: #4C4889;
+  --hop1: #6366F1; --hop2: #A78BFA; --hop3: #22D3EE;
+  --hopv1: #22D3EE; --hopv2: #818CF8; --hopv3: #6366F1;
+  --rim: linear-gradient(90deg, rgba(199,210,254,0) 0%, rgba(199,210,254,.15) 30%, rgba(199,210,254,.15) 70%, rgba(199,210,254,0) 100%);
+  --aurora: rgba(99,102,241,.18);                                  /* #2E6366F1 */
+  --dwm-border: #34315F;
+  --tray-hover: #2A2766;
+  --wall: radial-gradient(70% 90% at 20% 10%, #23205A 0%, transparent 60%),
+          radial-gradient(60% 80% at 85% 30%, #3A1D52 0%, transparent 60%),
+          radial-gradient(70% 70% at 60% 100%, #0E3B4D 0%, transparent 60%), #0B0C1C;
+  --taskbar: rgba(32,32,32,.86); --taskbar-text: #FFFFFF;
+  --desk-label: #FFFFFF; --desk-label-shadow: 0 1px 2px rgba(0,0,0,.8);
+}
+:root {
+  --font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;      /* Font.Family  */
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --font-small: "Segoe UI Variable Small", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;              /* Font.Mono    */
+  --font-num: Bahnschrift, "Segoe UI", "Microsoft YaHei UI", sans-serif;                /* Font.Numeric */
+  --font-icon: "Segoe Fluent Icons", "Segoe MDL2 Assets";                               /* Font.Icon    */
+  --hop: linear-gradient(90deg, var(--hop1) 0%, var(--hop2) 55%, var(--hop3) 100%);
+  --hopv: linear-gradient(180deg, var(--hopv1) 0%, var(--hopv2) 50%, var(--hopv3) 100%);
+  --ball-opacity: .8;
+  /* Grid metrics (DIP) — see FAVORITES-PANEL.md §2 */
+  --tile-w: 104px; --tile-h: 96px; --gap: 6px; --cols: 5; --rows: 3;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--font); background: #2b2b33; color: #e8e8ee; -webkit-font-smoothing: antialiased; }
+:root[data-theme="light"] body { background: #d9dae3; color: #222; }
+.glyph { font-family: var(--font-icon); font-style: normal; font-weight: normal; line-height: 1; }
+button { font: inherit; color: inherit; }
+
+/* ===================== Page chrome (NOT app UI) ===================== */
+.pagebar { position: sticky; top: 0; z-index: 100; display: flex; flex-wrap: wrap; align-items: center; gap: 18px;
+  padding: 10px 20px; background: rgba(20,20,28,.92); color: #f2f2f7; font-size: 13px; backdrop-filter: blur(6px); }
+.pagebar h1 { font-size: 15px; font-weight: 600; margin: 0 12px 0 0; }
+.pagebar label { display: inline-flex; align-items: center; gap: 6px; }
+.pagebar .seg { display: inline-flex; border: 1px solid #555; border-radius: 6px; overflow: hidden; }
+.pagebar .seg button { background: transparent; border: 0; padding: 4px 10px; cursor: pointer; color: #ddd; }
+.pagebar .seg button.on { background: #5558E8; color: #fff; }
+.pagebar input[type=range] { width: 120px; }
+.pagebar .hint { color: #a9a9bb; font-size: 12px; }
+.section-title { max-width: 1400px; margin: 22px auto 8px; padding: 0 4px; font-size: 14px; font-weight: 600; }
+.section-title span { font-weight: 400; opacity: .7; margin-left: 8px; font-size: 12.5px; }
+.note { position: absolute; z-index: 30; font: 12px/1.35 var(--font); color: #fff; background: rgba(10,10,20,.62);
+  padding: 3px 9px; border-radius: 10px; white-space: nowrap; pointer-events: none; }
+.note b { font-weight: 600; }
+
+/* ===================== Fake desktop ===================== */
+.desktop { position: relative; width: 1400px; margin: 0 auto; background: var(--wall); overflow: hidden;
+  border-radius: 6px; box-shadow: 0 4px 24px rgba(0,0,0,.35); user-select: none; }
+#sceneA { height: 580px; }
+#sceneB { height: 860px; }
+.deskicon { position: absolute; width: 76px; text-align: center; font-size: 12px; color: var(--desk-label); text-shadow: var(--desk-label-shadow); }
+.deskicon svg { display: block; margin: 0 auto 4px; }
+.taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: var(--taskbar);
+  border-top: 1px solid rgba(128,128,128,.18); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.taskbar .tb { width: 40px; height: 40px; border-radius: 6px; display: grid; place-items: center; font-family: var(--font-icon); font-size: 20px; color: var(--taskbar-text); }
+.taskbar .tray { position: absolute; right: 14px; top: 0; bottom: 0; display: flex; align-items: center; gap: 12px; color: var(--taskbar-text); font-size: 12px; }
+.taskbar .tray .trayicon { width: 28px; height: 28px; border-radius: 4px; display: grid; place-items: center; background: rgba(128,128,128,.22); }
+.taskbar .clock { text-align: right; line-height: 1.25; }
+
+/* ===================== DWM-style borderless window (LauncherWindow chrome) ===================== */
+.win { position: absolute; border-radius: 8px; background: var(--window-bg); color: var(--text); overflow: hidden;
+  box-shadow: 0 0 0 1px var(--dwm-border), 0 16px 40px rgba(0,0,0,.26), 0 4px 12px rgba(0,0,0,.12);
+  font-family: var(--font); font-size: 13px; }
+.win .aurora { position: absolute; left: 0; right: 0; top: 0; height: 110px; pointer-events: none;
+  background: radial-gradient(60% 130% at 12% 0%, var(--aurora) 0%, transparent 100%); }
+.win .rim { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--rim); pointer-events: none; }
+
+/* Keycaps (Hk.Keycap / Hk.KeyTemplateSmall) */
+.kc { display: inline-flex; align-items: center; justify-content: center; height: 18px; min-width: 18px; padding: 0 4px; margin-right: 3px;
+  border-radius: 5px; border: 1px solid var(--key-edge); border-bottom-width: 2px; background: var(--key-face);
+  font: 10px var(--font-mono); color: var(--key-text); }
+.kc.big { height: 20px; min-width: 20px; padding: 0 5px; font-size: 10.5px; }
+
+/* ===================== Favorites panel (big window) ===================== */
+#panel { display: flex; flex-direction: column; }
+#panel.hidden, #typewin.hidden { display: none; }
+.phead { position: relative; height: 52px; display: flex; align-items: center; padding: 0 12px 0 16px; gap: 8px; flex: none; }
+.phead .star { font-size: 16px; color: var(--accent); }
+.phead .title { font: 600 15px var(--font-display); margin-left: 2px; }
+.count-pill { background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 1px 6px;
+  font: 600 10.5px var(--font-small); }
+.phead .spacer { flex: 1; }
+/* compact query plate (Brush.Plate / PlateEdge, lip 1,1,1,2) */
+.plate { height: 30px; width: 168px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 7px;
+  background: var(--plate); border: 1px solid var(--plate-edge); border-bottom-width: 2px; }
+.plate:focus-within { border-bottom-color: transparent; background-image: linear-gradient(var(--plate), var(--plate)), var(--hop);
+  background-origin: border-box; background-clip: padding-box, border-box; }
+.plate input { border: 0; outline: 0; background: transparent; color: var(--text); font: 12.5px var(--font); width: 100%; caret-color: var(--accent); }
+.plate input::placeholder { color: var(--text-faint); }
+/* keycap button (facet chip look: Brush.KeyFace/KeyEdge, lip 1,1,1,2, r6) */
+.kbtn { height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 7px; cursor: pointer;
+  background: var(--key-face); border: 1px solid var(--key-edge); border-bottom-width: 2px; color: var(--subtext); font-size: 12px; }
+.kbtn:hover { background: var(--hover); color: var(--text); }
+.kbtn:active, .kbtn.pressed { border-bottom-width: 1px; border-top-width: 2px; }
+.kbtn .glyph { font-size: 12px; color: var(--accent); }
+.kbtn .chev { font-size: 9px; color: var(--text-faint); }
+.kbtn .num { font-family: var(--font-num); color: var(--text); font-size: 12.5px; }
+.ibtn { width: 30px; height: 30px; border-radius: 7px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer;
+  color: var(--subtext); font-family: var(--font-icon); font-size: 14px; }
+.ibtn:hover { background: var(--hover); color: var(--text); }
+
+.gridwrap { position: relative; flex: none; margin: 2px 2px 8px 10px; padding: 2px 0;
+  height: calc(var(--rows) * var(--tile-h) + (var(--rows) - 1) * var(--gap) + 4px);
+  overflow-y: scroll; overflow-x: hidden; scroll-behavior: smooth; }
+/* Thin scrollbar = implicit ScrollBar style in Controls.xaml (10px track, thumb inset 3px, r3) */
+.gridwrap::-webkit-scrollbar { width: 10px; }
+.gridwrap::-webkit-scrollbar-track { background: transparent; }
+.gridwrap::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 6px; border: 3px solid transparent; background-clip: padding-box; }
+.gridwrap::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); border-width: 2px; }
+.gridwrap::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(var(--cols), var(--tile-w)); grid-auto-rows: var(--tile-h); gap: var(--gap); padding-left: 2px; }
+
+.tile { position: relative; border-radius: 8px; cursor: default; display: flex; flex-direction: column; align-items: center; padding-top: 12px; }
+.tile:hover, .tile.demo-hover { background: var(--hover); }
+.tile.sel { background: var(--selected); }
+.tile .ico { width: 48px; height: 48px; position: relative; }
+.tile .ico svg { display: block; }
+.tile .bar { position: absolute; left: 50%; bottom: 5px; width: 28px; height: 3px; margin-left: -14px; border-radius: 1.5px;
+  background: var(--hop); opacity: 0; transform: scaleX(.3); }
+.tile.sel .bar { opacity: 1; transform: scaleX(1); transition: transform 90ms cubic-bezier(.33,1,.68,1); }
+.tile .name { position: relative; width: 100%; height: 18px; margin-top: 8px; padding: 0 8px; font-size: 12.5px; line-height: 18px; color: var(--text); }
+.tile .name .static { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
+.tile .name .run { position: absolute; left: 8px; right: 8px; top: 0; overflow: hidden; white-space: nowrap; opacity: 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 8px, #000 calc(100% - 8px), transparent 100%); }
+.tile .name .run span { display: inline-block; padding: 0 8px; }
+.tile.long:hover .name .static, .tile.long.sel .name .static, .tile.long.demo-hover .name .static { opacity: 0; }
+.tile.long:hover .name .run, .tile.long.sel .name .run, .tile.long.demo-hover .name .run { opacity: 1; }
+.tile.long:hover .name .run span, .tile.long.sel .name .run span, .tile.long.demo-hover .name .run span {
+  animation: marquee var(--mq-dur, 6s) ease-in-out .6s infinite alternate; }
+@keyframes marquee { 0%, 12% { transform: translateX(-8px); } 88%, 100% { transform: translateX(var(--mq-dist, 0px)); } }
+.tile.missing .ico, .tile.missing .name { opacity: .45; }
+.tile .warn { position: absolute; right: -4px; bottom: -2px; width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center;
+  background: var(--card); box-shadow: 0 0 0 1px var(--divider); color: var(--warning); font-size: 11px; }
+
+.empty { display: none; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+#panel.is-empty .empty { display: flex; }
+.empty .t1 { margin-top: 14px; color: var(--subtext); }
+.empty .t2 { margin-top: 6px; color: var(--text-faint); font: 11.5px var(--font-small); }
+
+/* Footer = launcher Row 4 (h34, Brush.Footer, top divider) */
+.pfoot { height: 34px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--footer); border-top: 1px solid var(--divider); }
+.pfoot .path { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 11.5px var(--font-small); color: var(--subtext); }
+.pfoot .pill { display: none; border-radius: 10px; padding: 1px 8px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; white-space: nowrap; }
+.pfoot.msg .pill { display: inline-block; } .pfoot.msg .path { display: none; }
+.hints { display: flex; flex: none; }
+.hint { display: inline-flex; align-items: center; margin-left: 14px; white-space: nowrap; }
+.hint .lbl { margin-left: 0; font: 11.5px var(--font-small); color: var(--subtext); }
+.hint.off { display: none; }
+
+/* ===================== File-type side window (small window) ===================== */
+#typewin { width: 148px; padding-bottom: 0; display: flex; flex-direction: column; }
+.twhead { height: 36px; display: flex; align-items: center; padding: 0 14px; font: 11.5px var(--font-small); color: var(--text-faint); flex: none; position: relative; }
+.twlist { padding: 0 4px 6px; position: relative; }
+.titem { position: relative; height: 32px; margin: 1px 0; border-radius: 6px; display: flex; align-items: center; padding: 0 10px 0 10px; cursor: pointer; }
+.titem:hover { background: var(--hover); }
+.titem.sel { background: var(--selected); }
+.titem .tbar { position: absolute; left: 2px; top: 8px; width: 3px; height: 16px; border-radius: 1.5px; background: var(--hopv); opacity: 0; transform: scaleY(.3); }
+.titem.sel .tbar { opacity: 1; transform: scaleY(1); transition: transform 90ms cubic-bezier(.33,1,.68,1); }
+.titem .glyph { width: 26px; font-size: 14px; color: var(--accent); }
+.titem .lbl { flex: 1; font-size: 13px; color: var(--text); }
+.titem .cnt { font: 11px var(--font-num); color: var(--text-faint); }
+.titem.sel .cnt { color: var(--accent); }
+.twfoot { height: 30px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--footer); border-top: 1px solid var(--divider);
+  font: 11px var(--font-small); color: var(--text-faint); }
+.twfoot .glyph { font-size: 12px; }
+
+/* ===================== Context menu (Hk.ContextMenu + Hk.MenuItem) ===================== */
+.cmenu { position: absolute; z-index: 40; min-width: 240px; padding: 4px; border-radius: 8px; background: var(--card); color: var(--text);
+  font: 12.5px var(--font); box-shadow: 0 0 0 1px var(--dwm-border), 0 8px 24px rgba(0,0,0,.22); }
+.cmenu.hidden { display: none; }
+.mi { position: relative; min-height: 32px; margin: 1px 0; border-radius: 6px; display: flex; align-items: center; padding: 6px 12px 6px 10px; cursor: default; }
+.mi:hover, .mi.hl { background: var(--hover); }
+.mi.checked { background: var(--selected); }
+.mi.checked::before { content: ""; position: absolute; left: 2px; top: 50%; margin-top: -8px; width: 3px; height: 16px; border-radius: 1.5px; background: var(--hopv); }
+.mi .ic { width: 26px; font-family: var(--font-icon); font-size: 14px; color: var(--accent); }
+.mi .tx { flex: 1; }
+.mi .rt { margin-left: 16px; display: inline-flex; color: var(--accent); }
+.mi .rt.check { font-family: var(--font-icon); font-size: 12px; }
+.msep { height: 1px; margin: 4px 10px; background: var(--divider); }
+.mi.static:hover { background: transparent; }
+.mi.stack { flex-direction: column; align-items: stretch; padding-bottom: 8px; }
+.mi.stack .row { display: flex; align-items: center; }
+/* Hk.SegmentHost + Hk.Segment */
+.seghost { display: inline-flex; margin: 6px 0 0 26px; padding: 2px; border-radius: 8px; background: var(--key-face); border: 1px solid var(--key-edge); border-bottom-width: 2px; }
+.seg-i { padding: 3px 9px; border-radius: 6px; color: var(--subtext); cursor: pointer; font: 12px var(--font-num); }
+.seg-i:hover { background: var(--hover); color: var(--text); }
+.seg-i.on { background: var(--accent-fill); color: var(--accent-text); }
+
+/* Tray menu (WinForms + TrayMenuRenderer: Card bg, padding 4,6, hover = palette Hover + HopV bar, r6) */
+.traymenu { position: absolute; z-index: 20; width: 236px; padding: 6px 4px; border-radius: 8px; background: var(--card); color: var(--text);
+  font: 13px "Segoe UI", "Microsoft YaHei UI", sans-serif; box-shadow: 0 0 0 1px var(--dwm-border), 0 8px 24px rgba(0,0,0,.22); }
+.tmi { position: relative; height: 30px; display: flex; align-items: center; padding: 0 14px 0 6px; border-radius: 6px; margin: 0 2px; }
+.tmi .ic { width: 34px; padding-left: 9px; font-family: var(--font-icon); font-size: 14px; color: var(--accent); }
+.tmi:hover, .tmi.hl { background: var(--tray-hover); }
+.tmi:hover::before, .tmi.hl::before { content: ""; position: absolute; left: 1px; top: 7px; bottom: 7px; width: 3px; border-radius: 1px; background: var(--hopv); }
+.tmi .new { margin-left: auto; font: 600 10px var(--font-small); color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 5px; }
+.tsep { height: 1px; margin: 4px 12px; background: var(--divider); }
+
+/* Tooltip (implicit ToolTip style) */
+.tooltip { position: absolute; z-index: 25; padding: 6px 10px; border-radius: 8px; background: var(--card); color: var(--text); font: 12px var(--font);
+  box-shadow: 0 0 0 1px var(--dwm-border), 0 6px 16px rgba(0,0,0,.18); white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+
+/* ===================== Floating ball ===================== */
+.ballwin { position: absolute; width: 56px; height: 56px; z-index: 15; }
+.ball { position: absolute; left: 6px; top: 5px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: var(--plate); border: 1px solid var(--plate-edge);
+  box-shadow: 0 2px 0 var(--plate-edge), 0 4px 12px rgba(0,0,0,.22);   /* round keycap: 2px lip under the face + soft shadow */
+  opacity: var(--ball-opacity); transition: transform .12s ease-out, opacity .12s; }
+.ball svg.arc { width: 22px; height: 14px; transform: rotate(-9deg) translateY(1px); }
+.ball .badge { position: absolute; right: -2px; top: -2px; width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center;
+  background: var(--accent-fill); border: 1.5px solid var(--plate); color: #fff; font-family: var(--font-icon); font-size: 8px; }
+.ball.is-hover, .ballwin.live .ball:hover { opacity: 1; transform: scale(1.06);
+  border: 2px solid transparent; background: linear-gradient(var(--plate), var(--plate)) padding-box, var(--hop) border-box;
+  box-shadow: 0 2px 0 var(--plate-edge), 0 6px 16px rgba(0,0,0,.28); }
+.ball.is-pressed, .ballwin.live .ball:active { transform: translateY(2px); box-shadow: 0 0 0 var(--plate-edge), 0 2px 6px rgba(0,0,0,.2); opacity: 1; }
+/* docked at right edge: window slides so only ~45% of the ball shows */
+.ballwin.docked { transition: left .15s cubic-bezier(.33,1,.68,1); }
+.ballwin.drag-ghost .ball { opacity: .55; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="hopGrad" gradientUnits="userSpaceOnUse" x1="94" y1="0" x2="168" y2="0">
+      <stop offset="0" style="stop-color:var(--hop1)"/><stop offset=".55" style="stop-color:var(--hop2)"/><stop offset="1" style="stop-color:var(--hop3)"/>
+    </linearGradient>
+    <linearGradient id="logoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#4338CA"/></linearGradient>
+    <symbol id="hopArc" viewBox="88 100 86 40"><path d="M94,132 Q128,84 162,132 M146,128 L162,134 L168,116" fill="none" stroke="url(#hopGrad)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="logo" viewBox="0 0 256 256">
+      <path d="M56,0 H200 A56,56 0 0 1 256,56 V200 A56,56 0 0 1 200,256 H56 A56,56 0 0 1 0,200 V56 A56,56 0 0 1 56,0 Z" fill="url(#logoGrad)"/>
+      <g transform="rotate(-9 128 120)">
+        <path d="M88,52 H168 A30,30 0 0 1 198,82 V154 A30,30 0 0 1 168,184 H88 A30,30 0 0 1 58,154 V82 A30,30 0 0 1 88,52 Z" fill="#A5B4FC"/>
+        <path d="M94,56 H162 A24,24 0 0 1 186,80 V136 A24,24 0 0 1 162,160 H94 A24,24 0 0 1 70,136 V80 A24,24 0 0 1 94,56 Z" fill="#FFFFFF"/>
+        <path d="M94,132 Q128,84 162,132 M146,128 L162,134 L168,116" fill="none" stroke="#4F46E5" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="pagebar">
+  <h1>Hopkey 悬浮球 + 收藏面板 · 样稿</h1>
+  <label>主题 <span class="seg" id="themeSeg"><button data-v="light" class="on">浅色</button><button data-v="dark">深色</button></span></label>
+  <label>网格 <span class="seg" id="sizeSeg"><button data-v="4x3">4 × 3</button><button data-v="5x3" class="on">5 × 3</button><button data-v="5x4">5 × 4</button><button data-v="6x4">6 × 4</button></span></label>
+  <label>悬浮球透明度 <input type="range" id="opacity" min="20" max="100" step="5" value="80"><span id="opacityVal">80%</span></label>
+  <label><input type="checkbox" id="emptyToggle"> 空状态</label>
+  <span class="hint">可交互：点类型 / 在类型窗上滚轮 / 方向键 / Ctrl+Tab / Enter / Esc / 输入筛选 / 点击或右键悬浮球</span>
+</div>
+
+<!-- ======================================================================================= -->
+<div class="section-title">A. 悬浮球各状态 + 右键菜单 + 托盘菜单新增项<span>（标注气泡不是界面的一部分）</span></div>
+<div class="desktop" id="sceneA">
+  <div class="deskicon" style="left:18px;top:16px"><svg width="40" height="40" viewBox="0 0 48 48"><use href="#i-recycle"/></svg>回收站</div>
+
+  <!-- 1. normal -->
+  <div class="ballwin" style="left:120px;top:110px"><div class="ball"><svg class="arc"><use href="#hopArc"/></svg><span class="badge">&#xE735;</span></div></div>
+  <div class="note" style="left:86px;top:178px"><b>常态</b> · 44 DIP · 透明度按设置</div>
+
+  <!-- 2. hover -->
+  <div class="ballwin" style="left:300px;top:110px"><div class="ball is-hover"><svg class="arc"><use href="#hopArc"/></svg><span class="badge">&#xE735;</span></div></div>
+  <div class="tooltip" style="left:270px;top:174px">收藏面板 <span><span class="kc">Ctrl</span><span class="kc">Alt</span><span class="kc">F</span></span></div>
+  <div class="note" style="left:236px;top:84px"><b>悬停</b> · 100% 不透明 + 弧光描边 + 放大 1.06</div>
+
+  <!-- 3. pressed / dragging -->
+  <div class="ballwin" style="left:480px;top:110px"><div class="ball is-pressed"><svg class="arc"><use href="#hopArc"/></svg><span class="badge">&#xE735;</span></div></div>
+  <div class="note" style="left:440px;top:178px"><b>按下</b> · 下沉 2px（键帽唇边）</div>
+  <div class="note" style="left:420px;top:202px">按住拖动 ≥4px 即为移动，不触发打开</div>
+
+  <!-- 4. right-click menu -->
+  <div class="ballwin" style="left:640px;top:56px"><div class="ball is-hover"><svg class="arc"><use href="#hopArc"/></svg><span class="badge">&#xE735;</span></div></div>
+  <div class="cmenu" id="menuA" style="left:700px;top:70px"></div>
+  <div class="note" style="left:700px;top:30px"><b>右键菜单</b> · Hk.ContextMenu / Hk.MenuItem / Hk.Segment</div>
+
+  <!-- 5. docked right edge -->
+  <div class="ballwin" style="left:1374px;top:60px"><div class="ball"><svg class="arc"><use href="#hopArc"/></svg><span class="badge">&#xE735;</span></div></div>
+  <div class="note" style="left:1204px;top:76px"><b>贴边隐藏</b> · 露出约 20 DIP →</div>
+  <div class="ballwin" style="left:1336px;top:140px"><div class="ball is-hover"><svg class="arc"><use href="#hopArc"/></svg><span class="badge">&#xE735;</span></div></div>
+  <div class="note" style="left:1182px;top:156px"><b>贴边 + 悬停</b> · 150ms 滑出 →</div>
+
+  <!-- 6. tray menu -->
+  <div class="traymenu" style="left:1060px;top:214px">
+    <div class="tmi"><span class="ic">&#xE721;</span>搜索</div>
+    <div class="tmi hl"><span class="ic">&#xE734;</span>收藏面板<span class="new">新</span></div>
+    <div class="tmi"><span class="ic">&#xEA3A;</span>隐藏悬浮球<span class="new">新</span></div>
+    <div class="tmi"><span class="ic">&#xE713;</span>设置</div>
+    <div class="tmi"><span class="ic">&#xEA80;</span>新手指南</div>
+    <div class="tsep"></div>
+    <div class="tmi"><span class="ic">&#xE72C;</span>重建索引</div>
+    <div class="tmi"><span class="ic">&#xE769;</span>暂停</div>
+    <div class="tmi"><span class="ic">&#xE7EF;</span>以管理员身份重启</div>
+    <div class="tsep"></div>
+    <div class="tmi"><span class="ic">&#xE7E8;</span>退出</div>
+  </div>
+  <div class="note" style="left:700px;top:446px"><b>托盘菜单</b> · 新增 2 项（「新」标记仅为样稿标注）</div>
+  <div class="note" style="left:600px;top:470px">悬浮球关闭时第 3 项变为「显示悬浮球」（同「暂停/恢复」的写法）</div>
+
+  <div class="taskbar">
+    <div class="tb">&#xE782;</div><div class="tb">&#xE721;</div><div class="tb">&#xEC50;</div><div class="tb">&#xE774;</div>
+    <div class="tray"><span class="glyph" style="font-size:14px">&#xE70E;</span>
+      <span class="trayicon"><svg width="16" height="16"><use href="#logo"/></svg></span>
+      <span class="glyph" style="font-size:16px">&#xE701;</span><span class="glyph" style="font-size:16px">&#xE767;</span>
+      <span class="clock">14:35<br>2026/12/2</span></div>
+  </div>
+</div>
+
+<!-- ======================================================================================= -->
+<div class="section-title">B. 收藏面板（大窗，屏幕居中）+ 类型窗（小窗，贴在左侧）<span>点击右边缘的悬浮球可开关面板，右键可开菜单</span></div>
+<div class="desktop" id="sceneB">
+  <div class="deskicon" style="left:18px;top:16px"><svg width="40" height="40" viewBox="0 0 48 48"><use href="#i-recycle"/></svg>回收站</div>
+  <div class="deskicon" style="left:18px;top:100px"><svg width="40" height="40" viewBox="0 0 48 48" id="deskFolder"></svg>项目资料</div>
+
+  <!-- small window -->
+  <div class="win" id="typewin">
+    <div class="rim"></div>
+    <div class="twhead">类型</div>
+    <div class="twlist" id="typelist"></div>
+    <div class="twfoot"><span class="glyph">&#xE8B0;</span>滚轮 / 点击切换</div>
+  </div>
+
+  <!-- big window -->
+  <div class="win" id="panel">
+    <div class="aurora"></div><div class="rim"></div>
+    <div class="phead">
+      <span class="glyph star">&#xE735;</span><span class="title">收藏</span><span class="count-pill" id="countPill">26</span>
+      <span class="spacer"></span>
+      <label class="plate"><svg width="16" height="11" style="transform:rotate(-9deg);flex:none"><use href="#hopArc"/></svg><input id="q" placeholder="输入以筛选" autocomplete="off"></label>
+      <button class="kbtn" id="sizeBtn" title="网格大小"><span class="glyph">&#xE80A;</span><span class="num" id="sizeLbl">5 × 3</span><span class="glyph chev">&#xE70D;</span></button>
+      <button class="ibtn" title="设置">&#xE713;</button>
+    </div>
+    <div class="gridwrap" id="gridwrap">
+      <div class="grid" id="grid"></div>
+      <div class="empty">
+        <svg width="46" height="30" style="transform:rotate(-9deg)"><use href="#hopArc"/></svg>
+        <div class="t1">暂无收藏</div>
+        <div class="t2">在搜索结果上按 Tab →「添加到收藏」，或把文件拖到悬浮球上</div>
+      </div>
+    </div>
+    <div class="pfoot" id="pfoot">
+      <span class="path" id="selPath"></span><span class="pill" id="msgPill"></span>
+      <span class="hints" id="hints">
+        <span class="hint" data-pri="1"><span class="kc">Enter</span><span class="lbl">打开</span></span>
+        <span class="hint" data-pri="2"><span class="kc">Ctrl</span><span class="kc">Enter</span><span class="lbl">打开位置</span></span>
+        <span class="hint" data-pri="4"><span class="kc">←</span><span class="kc">↑</span><span class="kc">↓</span><span class="kc">→</span><span class="lbl">选择</span></span>
+        <span class="hint" data-pri="3"><span class="kc">Ctrl</span><span class="kc">Tab</span><span class="lbl">切换类型</span></span>
+        <span class="hint" data-pri="1"><span class="kc">Esc</span><span class="lbl">关闭</span></span>
+      </span>
+    </div>
+  </div>
+
+  <!-- grid size dropdown (Hk.ContextMenu) -->
+  <div class="cmenu hidden" id="sizeMenu" style="min-width:150px"></div>
+  <!-- live ball + its context menu -->
+  <div class="ballwin live docked" id="liveBall"><div class="ball"><svg class="arc"><use href="#hopArc"/></svg><span class="badge">&#xE735;</span></div></div>
+  <div class="cmenu hidden" id="menuB"></div>
+  <div class="note hidden" id="ballNote" style="display:none"></div>
+
+  <div class="note" id="noteType"><b>类型窗</b> 148 DIP · 顶对齐 · 间距 8</div>
+  <div class="note" id="notePanel"><b>收藏面板</b> · 工作区居中</div>
+
+  <div class="taskbar">
+    <div class="tb">&#xE782;</div><div class="tb">&#xE721;</div><div class="tb">&#xEC50;</div><div class="tb">&#xE774;</div>
+    <div class="tray"><span class="glyph" style="font-size:14px">&#xE70E;</span>
+      <span class="trayicon"><svg width="16" height="16"><use href="#logo"/></svg></span>
+      <span class="glyph" style="font-size:16px">&#xE701;</span><span class="glyph" style="font-size:16px">&#xE767;</span>
+      <span class="clock">14:35<br>2026/12/2</span></div>
+  </div>
+</div>
+<div style="height:40px"></div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="i-recycle" viewBox="0 0 48 48"><path d="M12 14h24l-2.5 28a2 2 0 0 1-2 1.8H16.5a2 2 0 0 1-2-1.8z" fill="#DDE6F0" stroke="#8FA3B8"/><rect x="10" y="9" width="28" height="5" rx="2" fill="#B8C7D6"/><path d="M19 20v18M24 20v18M29 20v18" stroke="#8FA3B8" stroke-width="1.6"/></symbol>
+</defs></svg>
+
+<script>
+/* ===================== Data ===================== */
+const ITEMS = [
+  { n: '项目资料', p: 'D:\\Work\\项目资料', dir: true },
+  { n: 'Downloads', p: 'C:\\Users\\you\\Downloads', dir: true },
+  { n: '2026年第四季度产品路线图与里程碑规划（终稿）.docx', p: 'D:\\Work\\规划\\2026年第四季度产品路线图与里程碑规划（终稿）.docx' },
+  { n: 'Quarterly-Financial-Report-FY2026-Consolidated-Final-v3.xlsx', p: 'D:\\Finance\\Quarterly-Financial-Report-FY2026-Consolidated-Final-v3.xlsx' },
+  { n: '发票.pdf', p: 'D:\\Finance\\2026\\发票.pdf' },
+  { n: '合同扫描件-甲乙双方签字版.pdf', p: 'D:\\Work\\合同\\合同扫描件-甲乙双方签字版.pdf' },
+  { n: '团队合影.png', p: 'D:\\Photos\\团队合影.png' },
+  { n: 'Screenshot 2026-11-28 143502.png', p: 'C:\\Users\\you\\Pictures\\Screenshots\\Screenshot 2026-11-28 143502.png' },
+  { n: '产品演示视频_1080p.mp4', p: 'D:\\Media\\产品演示视频_1080p.mp4' },
+  { n: '会议录音 1128.m4a', p: 'D:\\Media\\会议录音 1128.m4a' },
+  { n: '项目备份_2026-11-30.zip', p: 'E:\\Backup\\项目备份_2026-11-30.zip' },
+  { n: 'Hopkey-v0.8.1-win-x64.zip', p: 'C:\\Users\\you\\Downloads\\Hopkey-v0.8.1-win-x64.zip' },
+  { n: 'Visual Studio Code', p: 'C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Visual Studio Code.lnk', ext: 'lnk', app: '#1F8AD2' },
+  { n: 'Everything.exe', p: 'C:\\Program Files\\Everything\\Everything.exe', app: '#E8743B' },
+  { n: 'LauncherViewModel.cs', p: 'E:\\workspace\\www\\Hopkey\\src\\Hopkey.App\\Launcher\\LauncherViewModel.cs' },
+  { n: 'build.ps1', p: 'E:\\workspace\\tools\\build.ps1' },
+  { n: 'config.json', p: 'C:\\Users\\you\\.config\\app\\config.json' },
+  { n: '周报模板.pptx', p: 'D:\\Work\\模板\\周报模板.pptx' },
+  { n: '读书笔记.md', p: 'D:\\Notes\\读书笔记.md' },
+  { n: '设计稿', p: 'D:\\Work\\设计稿', dir: true },
+  { n: '旧版报价单.xlsx', p: 'D:\\Old\\旧版报价单.xlsx', missing: true },
+  { n: '背景音乐.mp3', p: 'D:\\Media\\背景音乐.mp3' },
+  { n: 'index.html', p: 'E:\\workspace\\site\\index.html' },
+  { n: '壁纸 4K.jpg', p: 'D:\\Photos\\壁纸 4K.jpg' },
+  { n: 'design-tokens.fig', p: 'D:\\Work\\设计稿\\design-tokens.fig' },
+  { n: 'Python 学习资料与课程代码合集', p: 'D:\\Study\\Python 学习资料与课程代码合集', dir: true },
+];
+
+/* Type classification — keep in sync with FAVORITES-PANEL.md §6 */
+const TYPES = [
+  { id: 'all',    label: '全部',   glyph: '\uE71D' },
+  { id: 'folder', label: '文件夹', glyph: '\uE8B7' },
+  { id: 'doc',    label: '文档',   glyph: '\uE8A5', ext: 'doc docx docm rtf odt wps txt md pdf xps epub xls xlsx xlsm csv ods et ppt pptx odp dps one' },
+  { id: 'image',  label: '图片',   glyph: '\uE8B9', ext: 'png jpg jpeg gif bmp webp svg ico tif tiff heic heif avif psd raw cr2 nef' },
+  { id: 'video',  label: '视频',   glyph: '\uE714', ext: 'mp4 mkv avi mov wmv flv webm m4v ts m2ts rmvb 3gp' },
+  { id: 'audio',  label: '音频',   glyph: '\uE8D6', ext: 'mp3 wav flac aac m4a ogg wma opus ape mid midi' },
+  { id: 'archive',label: '压缩包', glyph: '\uE7B8', ext: 'zip rar 7z tar gz tgz bz2 xz zst cab iso' },
+  { id: 'app',    label: '程序',   glyph: '\uECAA', ext: 'exe msi msix appx lnk url appref-ms com scr' },
+  { id: 'code',   label: '代码',   glyph: '\uE943', ext: 'c h cpp hpp cc cs csproj sln java kt go rs py rb php js mjs ts tsx jsx vue html htm css scss less json xml yaml yml toml ini sql sh bat cmd ps1 psm1 lua swift dart r' },
+  { id: 'other',  label: '其他',   glyph: '\uE712' },
+];
+const extOf = it => (it.ext || (it.n.includes('.') ? it.n.split('.').pop() : '')).toLowerCase();
+function classify(it) {
+  if (it.dir) return 'folder';
+  const e = extOf(it);
+  for (const t of TYPES) if (t.ext && t.ext.split(' ').includes(e)) return t.id;
+  return 'other';
+}
+ITEMS.forEach(it => it.type = classify(it));
+
+/* ===================== Shell-like icons (48 DIP) ===================== */
+const PAGE = (inner, fold = '#E4E4E4') =>
+  `<path d="M13 4.5h17L39.5 14v27.5a2 2 0 0 1-2 2h-24.5a2 2 0 0 1-2-2v-35a2 2 0 0 1 2-2z" fill="#FFFFFF" stroke="#B9B9B9"/>` +
+  `<path d="M30 4.5V12a2 2 0 0 0 2 2h7.5" fill="${fold}" stroke="#B9B9B9"/>` + inner;
+const LINES = `<path d="M30 22h6M30 26.5h6M30 31h6M30 35.5h6" stroke="#CACACA" stroke-width="1.6" stroke-linecap="round"/>`;
+const BADGE = (c, t, fs = 11) => `<rect x="5" y="21" width="22" height="16" rx="2.5" fill="${c}"/><text x="16" y="${29 + fs * .36}" font-family="Segoe UI" font-weight="700" font-size="${fs}" fill="#fff" text-anchor="middle">${t}</text>`;
+const FOLDER = (zip) =>
+  `<path d="M4 12a3 3 0 0 1 3-3h11.5l4 4H41a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#E8A317"/>` +
+  `<path d="M4 18.5a2 2 0 0 1 2-2h36a2 2 0 0 1 2 2V38a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#FFCA45"/>` +
+  `<path d="M4 18.5a2 2 0 0 1 2-2h36a2 2 0 0 1 2 2v1.5H4z" fill="#FFDA77"/>` +
+  (zip ? `<rect x="21" y="16.5" width="6" height="24.5" fill="#B07C00" opacity=".28"/><path d="M24 18v2.5M24 22.5V25M24 27v2.5" stroke="#6B4E00" stroke-width="2.2"/><rect x="21.3" y="31" width="5.4" height="7" rx="1.2" fill="#6B4E00"/>` : '');
+const SHORTCUT = `<rect x="3.5" y="31.5" width="13" height="13" rx="2" fill="#fff" stroke="#8F959C"/><path d="M7 41.5c0-3.3 1.8-5.2 5.3-5.2M10.6 34l2.4 2.3-2.4 2.3" stroke="#1F6FD1" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const CODE_BADGE = { cs: ['#68217A', 'C#', 10], ps1: ['#2B5797', '&gt;_', 9], json: ['#9C6B00', '{ }', 9], html: ['#E44D26', '&lt;/&gt;', 8], py: ['#3572A5', 'PY', 9] };
+function iconSvg(it, size = 48) {
+  const e = extOf(it); let body;
+  switch (it.type) {
+    case 'folder': body = FOLDER(false); break;
+    case 'archive': body = FOLDER(true); break;
+    case 'doc':
+      body = e.startsWith('doc') || e === 'rtf' || e === 'odt' ? PAGE(LINES + BADGE('#185ABD', 'W'))
+        : e.startsWith('xls') || e === 'csv' ? PAGE(LINES + BADGE('#107C41', 'X'))
+        : e.startsWith('ppt') ? PAGE(LINES + BADGE('#C43E1C', 'P'))
+        : e === 'pdf' ? PAGE(LINES + BADGE('#D93025', 'PDF', 7.5))
+        : PAGE(`<path d="M16 20h18M16 24.5h18M16 29h18M16 33.5h12" stroke="#C4C4C4" stroke-width="1.6" stroke-linecap="round"/>`);
+      break;
+    case 'image': body = PAGE(`<rect x="14.5" y="19" width="21" height="18" rx="2" fill="#DDF0FF"/><circle cx="30.5" cy="23.5" r="2.3" fill="#FFB900"/><path d="M14.5 33.5l6-7 5 5.2 3-3 7 6.3V35a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2z" fill="#2E9E6A"/>`); break;
+    case 'video': body = PAGE(`<rect x="13.5" y="20" width="23" height="17" rx="3" fill="#7B4FD8"/><path d="M22.5 24.5v8l6.8-4z" fill="#fff"/>`); break;
+    case 'audio': body = PAGE(`<circle cx="25" cy="29" r="9" fill="#E8488A"/><path d="M22.6 33.2v-8.4l6.2-1.5v7" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21.4" cy="33.4" r="1.9" fill="#fff"/><circle cx="27.6" cy="30.4" r="1.9" fill="#fff"/>`); break;
+    case 'app': body = `<rect x="5.5" y="8.5" width="37" height="31" rx="3.5" fill="#F4F5F7" stroke="#949AA1"/><path d="M5.5 12a3.5 3.5 0 0 1 3.5-3.5h30a3.5 3.5 0 0 1 3.5 3.5v3H5.5z" fill="#2B7CD3"/>` +
+      `<rect x="17" y="20" width="14" height="14" rx="3.5" fill="${it.app || '#5E6B7A'}"/><path d="M21.5 24.5l-2.5 2.5 2.5 2.5M26.5 24.5l2.5 2.5-2.5 2.5" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
+      (e === 'lnk' ? SHORTCUT : ''); break;
+    case 'code': { const b = CODE_BADGE[e] || ['#4B5563', e.toUpperCase().slice(0, 3), 8]; body = PAGE(LINES + BADGE(b[0], b[1], b[2])); break; }
+    default: body = PAGE(`<text x="25" y="33" font-family="Segoe UI" font-weight="600" font-size="8" fill="#8A8A8A" text-anchor="middle">${e.toUpperCase().slice(0, 4)}</text>`);
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48">${body}</svg>`;
+}
+document.getElementById('deskFolder').innerHTML = FOLDER(false);
+
+/* ===================== State ===================== */
+const S = { theme: 'light', cols: 5, rows: 3, type: 'all', sel: 2, query: '', panelOpen: true, empty: false,
+  opacity: 80, dock: true, ballOn: true };
+const $ = id => document.getElementById(id);
+const visible = () => S.empty ? [] : ITEMS.filter(it =>
+  (S.type === 'all' || it.type === S.type) && (!S.query || it.n.toLowerCase().includes(S.query.toLowerCase())));
+
+/* ===================== Render: type window ===================== */
+function renderTypes() {
+  const counts = {}; ITEMS.forEach(it => counts[it.type] = (counts[it.type] || 0) + 1);
+  const list = TYPES.filter(t => t.id === 'all' || counts[t.id]);
+  $('typelist').innerHTML = list.map(t =>
+    `<div class="titem${t.id === S.type ? ' sel' : ''}" data-t="${t.id}"><span class="tbar"></span><span class="glyph">${t.glyph}</span>` +
+    `<span class="lbl">${t.label}</span><span class="cnt">${t.id === 'all' ? ITEMS.length : counts[t.id]}</span></div>`).join('');
+  $('typewin').classList.toggle('hidden', S.empty || !S.panelOpen);
+  return list;
+}
+function setType(id) {
+  if (S.type === id) return;
+  S.type = id; S.sel = 0; renderTypes(); renderGrid(); $('gridwrap').scrollTop = 0;
+}
+function stepType(d) {
+  const list = TYPES.filter(t => t.id === 'all' || ITEMS.some(it => it.type === t.id));
+  const i = list.findIndex(t => t.id === S.type);
+  const j = Math.max(0, Math.min(list.length - 1, i + d));      // wheel clamps at the ends (no wrap)
+  setType(list[j].id);
+}
+
+/* ===================== Render: grid ===================== */
+function renderGrid() {
+  const vis = visible();
+  if (S.sel >= vis.length) S.sel = Math.max(0, vis.length - 1);
+  $('grid').innerHTML = vis.map((it, i) =>
+    `<div class="tile${i === S.sel ? ' sel' : ''}${it.missing ? ' missing' : ''}" data-i="${i}">` +
+    `<div class="ico">${iconSvg(it)}${it.missing ? '<span class="warn glyph">\uE7BA</span>' : ''}</div>` +
+    `<div class="name"><span class="static">${it.n}</span><span class="run"><span>${it.n}</span></span></div><span class="bar"></span></div>`).join('');
+  // marquee setup: only names that overflow
+  $('grid').querySelectorAll('.tile').forEach(t => {
+    const box = t.querySelector('.run'), span = box.firstElementChild;
+    const over = span.offsetWidth - box.clientWidth;
+    if (over > 0) {
+      t.classList.add('long');
+      t.style.setProperty('--mq-dist', -(over - 8) + 'px');
+      t.style.setProperty('--mq-dur', (over / 30 + 1.2).toFixed(2) + 's');   // ~30 DIP/s
+    }
+  });
+  // demo: show one hovered tile statically until the user moves over the grid
+  if (!demoHoverCleared && S.type === 'all' && !S.query) { const h = $('grid').children[3]; if (h && S.sel !== 3) h.classList.add('demo-hover'); }
+  $('panel').classList.toggle('is-empty', S.empty);
+  $('countPill').textContent = vis.length === ITEMS.length || S.empty ? (S.empty ? 0 : ITEMS.length) : `${vis.length} / ${ITEMS.length}`;
+  showSelPath();
+}
+let demoHoverCleared = false;
+function showSelPath() {
+  const it = visible()[S.sel];
+  $('pfoot').classList.remove('msg');
+  $('selPath').textContent = it ? (it.missing ? '文件不存在 · ' : '') + it.p : '';
+}
+function select(i, scroll = true) {
+  const tiles = $('grid').children; if (!tiles.length) return;
+  i = Math.max(0, Math.min(tiles.length - 1, i));
+  tiles[S.sel]?.classList.remove('sel'); S.sel = i; tiles[i].classList.add('sel');
+  if (scroll) tiles[i].scrollIntoView({ block: 'nearest' });
+  showSelPath();
+}
+function openSel(location) {
+  const it = visible()[S.sel]; if (!it) return;
+  $('msgPill').textContent = it.missing ? '文件不存在' : (location ? '已打开所在位置：' : '已打开：') + it.n;
+  $('pfoot').classList.add('msg');
+}
+
+/* ===================== Layout: sizes + centering ===================== */
+const TILE_W = 104, TILE_H = 96, GAP = 6, TYPE_W = 148, WIN_GAP = 8;
+function layout() {
+  const root = document.documentElement.style;
+  root.setProperty('--cols', S.cols); root.setProperty('--rows', S.rows);
+  // width = left margin 10 + 2 + cols*tile + gaps + scrollbar 10 + right margin 2
+  const w = 12 + S.cols * TILE_W + (S.cols - 1) * GAP + 10 + 4;
+  const h = 52 + (S.rows * TILE_H + (S.rows - 1) * GAP + 4) + 10 + 34;
+  const sb = $('sceneB'), workH = sb.clientHeight - 48, workW = sb.clientWidth;
+  const p = $('panel'); p.style.width = w + 'px'; p.style.height = h + 'px';
+  const left = Math.round((workW - w) / 2), top = Math.round((workH - h) / 2);
+  p.style.left = left + 'px'; p.style.top = top + 'px';
+  const tw = $('typewin'); tw.style.left = (left - WIN_GAP - TYPE_W) + 'px'; tw.style.top = top + 'px';
+  $('noteType').style.left = (left - WIN_GAP - TYPE_W) + 'px'; $('noteType').style.top = (top - 28) + 'px';
+  $('notePanel').style.left = (left + w - 170) + 'px'; $('notePanel').style.top = (top - 28) + 'px';
+  $('sizeLbl').textContent = `${S.cols} × ${S.rows}`;
+  fitHints();
+}
+function fitHints() {   // drop low-priority key hints until the footer fits (pri 4 → 3 → 2)
+  const hs = [...document.querySelectorAll('#hints .hint')]; hs.forEach(h => h.classList.remove('off'));
+  const foot = $('pfoot'), budget = () => foot.clientWidth - 28 - 160;   // keep ≥160 for the path
+  for (const pri of [4, 3, 2]) { if ($('hints').offsetWidth <= budget()) break; hs.filter(h => +h.dataset.pri === pri).forEach(h => h.classList.add('off')); }
+}
+
+/* ===================== Menus ===================== */
+function ballMenuHtml() {
+  const presets = [100, 80, 60, 40];
+  return `<div class="mi" data-act="open"><span class="ic">\uE734</span><span class="tx">打开收藏面板</span><span class="rt"><span class="kc">Ctrl</span><span class="kc">Alt</span><span class="kc">F</span></span></div>` +
+    `<div class="msep"></div>` +
+    `<div class="mi static stack"><div class="row"><span class="ic">\uE706</span><span class="tx">透明度</span></div>` +
+    `<div class="seghost">${presets.map(v => `<span class="seg-i${nearestPreset() === v ? ' on' : ''}" data-op="${v}">${v}%</span>`).join('')}</div></div>` +
+    `<div class="mi${S.dock ? ' checked' : ''}" data-act="dock"><span class="ic">\uE90D</span><span class="tx">贴边隐藏</span><span class="rt check">${S.dock ? '\uE73E' : ''}</span></div>` +
+    `<div class="msep"></div>` +
+    `<div class="mi" data-act="settings"><span class="ic">\uE713</span><span class="tx">设置…</span></div>` +
+    `<div class="mi" data-act="close"><span class="ic">\uE711</span><span class="tx">关闭悬浮球</span></div>`;
+}
+const nearestPreset = () => [100, 80, 60, 40].reduce((a, b) => Math.abs(b - S.opacity) < Math.abs(a - S.opacity) ? b : a);
+function renderMenus() {
+  $('menuA').innerHTML = ballMenuHtml(); $('menuA').querySelector('[data-act="open"]').classList.add('hl');
+  $('menuB').innerHTML = ballMenuHtml();
+  const sizes = [[4, 3], [5, 3], [5, 4], [6, 4]];
+  $('sizeMenu').innerHTML = sizes.map(([c, r]) =>
+    `<div class="mi${S.cols === c && S.rows === r ? ' checked' : ''}" data-size="${c}x${r}"><span class="ic">${S.cols === c && S.rows === r ? '\uE73E' : ''}</span><span class="tx" style="font-family:var(--font-num)">${c} × ${r}</span></div>`).join('') +
+    `<div class="msep"></div><div class="mi" data-act="settings"><span class="ic">\uE713</span><span class="tx">自定义…</span></div>`;
+}
+function hideMenus() { $('menuB').classList.add('hidden'); $('sizeMenu').classList.add('hidden'); $('sizeBtn').classList.remove('pressed'); }
+
+/* ===================== Ball ===================== */
+function placeBall(out) {
+  const b = $('liveBall'), W = $('sceneB').clientWidth;
+  b.style.display = S.ballOn ? '' : 'none';
+  b.style.top = '300px';
+  b.style.left = (S.dock && !out ? W - 26 : W - 56 - 6) + 'px';   // docked: ~20 DIP of the ball visible
+}
+function setOpacity(v) {
+  S.opacity = +v; document.documentElement.style.setProperty('--ball-opacity', v / 100);
+  $('opacity').value = v; $('opacityVal').textContent = v + '%'; renderMenus();
+}
+
+/* ===================== Events ===================== */
+$('typelist').addEventListener('click', e => { const t = e.target.closest('.titem'); if (t) setType(t.dataset.t); });
+let wheelAcc = 0;
+$('typewin').addEventListener('wheel', e => {          // wheel over the type window moves the selection (1 step per notch = 120 in WPF)
+  e.preventDefault(); wheelAcc += e.deltaY;
+  while (Math.abs(wheelAcc) >= 100) { stepType(Math.sign(wheelAcc)); wheelAcc -= Math.sign(wheelAcc) * 100; }
+}, { passive: false });
+$('grid').addEventListener('mouseover', () => { if (!demoHoverCleared) { demoHoverCleared = true; document.querySelectorAll('.demo-hover').forEach(x => x.classList.remove('demo-hover')); } });
+$('grid').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) { select(+t.dataset.i, false); openSel(false); } });
+$('q').addEventListener('input', e => { S.query = e.target.value; S.sel = 0; renderGrid(); });
+$('sizeBtn').addEventListener('click', e => {
+  e.stopPropagation(); const m = $('sizeMenu'), r = $('sizeBtn').getBoundingClientRect(), sb = $('sceneB').getBoundingClientRect();
+  const open = m.classList.contains('hidden'); hideMenus(); if (!open) return;
+  m.style.left = (r.right - sb.left - 150) + 'px'; m.style.top = (r.bottom - sb.top + 4) + 'px'; m.classList.remove('hidden'); $('sizeBtn').classList.add('pressed');
+});
+$('sizeMenu').addEventListener('click', e => { const it = e.target.closest('[data-size]'); if (it) setSize(it.dataset.size); hideMenus(); });
+function setSize(v) {
+  const [c, r] = v.split('x').map(Number); S.cols = c; S.rows = r;
+  document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  renderMenus(); layout(); renderGrid(); select(S.sel);
+}
+document.querySelectorAll('#sizeSeg button').forEach(b => b.onclick = () => setSize(b.dataset.v));
+document.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.v;
+  document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b));
+});
+$('opacity').addEventListener('input', e => setOpacity(e.target.value));
+$('emptyToggle').addEventListener('change', e => { S.empty = e.target.checked; renderTypes(); renderGrid(); });
+
+const lb = $('liveBall');
+lb.addEventListener('mouseenter', () => placeBall(true));
+lb.addEventListener('mouseleave', () => setTimeout(() => { if (!lb.matches(':hover') && $('menuB').classList.contains('hidden')) placeBall(false); }, 600));
+lb.addEventListener('click', () => { hideMenus(); S.panelOpen = !S.panelOpen; $('panel').classList.toggle('hidden', !S.panelOpen); renderTypes(); });
+lb.addEventListener('contextmenu', e => {
+  e.preventDefault(); e.stopPropagation(); hideMenus(); placeBall(true);
+  const m = $('menuB'); m.classList.remove('hidden');
+  m.style.left = ($('sceneB').clientWidth - 62 - m.offsetWidth - 4) + 'px'; m.style.top = '296px';
+});
+function menuClick(e) {
+  const op = e.target.closest('[data-op]'); if (op) { setOpacity(op.dataset.op); e.stopPropagation(); return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  if (a.dataset.act === 'dock') { S.dock = !S.dock; renderMenus(); e.stopPropagation(); return; }
+  if (a.dataset.act === 'open') { S.panelOpen = true; $('panel').classList.remove('hidden'); renderTypes(); }
+  if (a.dataset.act === 'close') {
+    S.ballOn = false; placeBall(false); const n = $('ballNote');
+    n.style.display = ''; n.style.left = '1080px'; n.style.top = '300px'; n.textContent = '悬浮球已关闭 · 托盘菜单 →「显示悬浮球」（样稿 3 秒后恢复）';
+    setTimeout(() => { S.ballOn = true; n.style.display = 'none'; placeBall(false); }, 3000);
+  }
+  hideMenus(); placeBall(false);
+}
+$('menuB').addEventListener('click', menuClick);
+$('menuA').addEventListener('click', e => { const op = e.target.closest('[data-op]'); if (op) setOpacity(op.dataset.op); });
+document.addEventListener('click', e => { if (!e.target.closest('.cmenu')) { hideMenus(); if (!lb.matches(':hover')) placeBall(false); } });
+
+document.addEventListener('keydown', e => {
+  if (!S.panelOpen) return;
+  const inQuery = document.activeElement === $('q');
+  if (e.key === 'Tab' && e.ctrlKey) { e.preventDefault(); stepType(e.shiftKey ? -1 : 1); return; }
+  const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -S.cols, ArrowDown: S.cols }[e.key];
+  if (k !== undefined && !(inQuery && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))) { e.preventDefault(); select(S.sel + k); return; }
+  if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); select(S.sel + (e.key === 'PageDown' ? 1 : -1) * S.cols * S.rows); return; }
+  if (e.key === 'Home' && !inQuery) { select(0); return; }
+  if (e.key === 'End' && !inQuery) { select(1e9); return; }
+  if (e.key === 'Enter') { e.preventDefault(); openSel(e.ctrlKey); return; }
+  if (e.key === 'Escape') {
+    if (S.query) { S.query = ''; $('q').value = ''; renderGrid(); return; }   // first Esc clears the filter, second closes
+    S.panelOpen = false; $('panel').classList.add('hidden'); renderTypes(); return;
+  }
+  if (!inQuery && e.key.length === 1 && !e.ctrlKey && !e.altKey) $('q').focus();   // type-to-filter
+});
+
+/* ===================== Init ===================== */
+renderMenus(); layout(); renderTypes(); renderGrid(); placeBall(false); setOpacity(80);
+</script>
+</body>
+</html>

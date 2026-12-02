@@ -16,6 +16,7 @@ public sealed class HistoryStore : IDisposable
     private readonly Dictionary<string, UsageRecord> _usage = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<RecentFolder> _recent = new();
     private readonly Dictionary<string, int> _facetUsage = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _hidden = new(StringComparer.OrdinalIgnoreCase);
     private readonly Timer _saveTimer;
     private bool _dirty;
 
@@ -64,6 +65,8 @@ public sealed class HistoryStore : IDisposable
             .Take(MaxRecentFolders).ToList();
         data.FacetUsage = (data.FacetUsage ?? new()).Where(kv => !string.IsNullOrEmpty(kv.Key) && kv.Value > 0)
             .ToDictionary(kv => kv.Key, kv => kv.Value);
+        data.Hidden = (data.Hidden ?? new()).Where(p => !string.IsNullOrEmpty(p))
+            .Select(PathUtil.TrimEndSeparator).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     // Caller holds _gate or the store isn't shared yet.
@@ -74,6 +77,40 @@ public sealed class HistoryStore : IDisposable
         _recent.AddRange((data.RecentFolders ?? new()).Where(r => r != null && !string.IsNullOrEmpty(r.Path)));
         foreach (var (token, n) in data.FacetUsage ?? new())
             if (!string.IsNullOrEmpty(token) && n > 0) _facetUsage[token] = n;
+        foreach (var p in data.Hidden ?? new())
+            if (!string.IsNullOrEmpty(p)) _hidden.Add(PathUtil.TrimEndSeparator(p));
+        if (_hidden.Count > 0)
+        {
+            foreach (var k in _usage.Keys.Where(IsHiddenLocked).ToList()) _usage.Remove(k);
+            _recent.RemoveAll(r => IsHiddenLocked(r.Path));
+        }
+    }
+
+    private bool IsHiddenLocked(string key) => _hidden.Count > 0 && _hidden.Contains(PathUtil.TrimEndSeparator(key));
+
+    /// <summary>True if the user chose to keep this path out of history.</summary>
+    public bool IsHidden(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return false;
+        lock (_gate) return IsHiddenLocked(key);
+    }
+
+    /// <summary>Keeps a path out of history (drops its records, stops recording it) or lets it back in.</summary>
+    public void SetHidden(string key, bool hidden)
+    {
+        if (string.IsNullOrEmpty(key)) return;
+        key = PathUtil.TrimEndSeparator(key);
+        lock (_gate)
+        {
+            if (hidden)
+            {
+                _hidden.Add(key);
+                _usage.Remove(key);
+                _recent.RemoveAll(r => PathUtil.Equal(r.Path, key));
+            }
+            else _hidden.Remove(key);
+        }
+        ScheduleSave();
     }
 
     /// <summary>Deep copy of everything the store holds (what history.json contains).</summary>
@@ -89,6 +126,7 @@ public sealed class HistoryStore : IDisposable
                 }).ToList(),
                 RecentFolders = _recent.Select(r => new RecentFolder { Path = r.Path, LastVisitUtc = r.LastVisitUtc, Source = r.Source }).ToList(),
                 FacetUsage = new(_facetUsage),
+                Hidden = _hidden.ToList(),
             };
         }
     }
@@ -101,7 +139,7 @@ public sealed class HistoryStore : IDisposable
         Normalize(copy);
         lock (_gate)
         {
-            _usage.Clear(); _recent.Clear(); _facetUsage.Clear();
+            _usage.Clear(); _recent.Clear(); _facetUsage.Clear(); _hidden.Clear();
             LoadFrom(copy);
         }
         _dirty = true;
@@ -116,6 +154,7 @@ public sealed class HistoryStore : IDisposable
         if (string.IsNullOrEmpty(key)) return;
         lock (_gate)
         {
+            if (IsHiddenLocked(key)) return;
             if (!_usage.TryGetValue(key, out var rec))
             {
                 rec = new UsageRecord { Key = key, Kind = kind };
@@ -154,6 +193,7 @@ public sealed class HistoryStore : IDisposable
         folder = PathUtil.TrimEndSeparator(folder);
         lock (_gate)
         {
+            if (IsHiddenLocked(folder)) return;
             int idx = _recent.FindIndex(r => PathUtil.Equal(r.Path, folder));
             if (idx == 0) { _recent[0].LastVisitUtc = DateTime.UtcNow; }
             else

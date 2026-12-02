@@ -51,10 +51,19 @@ tray menu (**Update to vX.Y.Z**) — no need to download again.
   rank above documents.
 - **Filters**: several keywords, path keywords, `folder:` `file:` `app:` `ext:`, and one-click type chips
   (All / Folders / Apps / PDF …) that learn which ones you use.
-- **Learns from you**: results you open often move up.
+- **Learns from you**: results you open often move up. Favorites (files or folders) always come first.
 - **Actions** on any result: open, open folder, run as administrator, copy path or file, open in terminal,
-  properties, exclude, add to favorites, delete to Recycle Bin.
+  properties, exclude, add to favorites, keep out of history, delete to Recycle Bin.
 - **Web search and calculator**: `g`, `bd`, `bing`, `gh` keywords, plus inline math.
+
+### Favorites panel and floating ball
+
+- A grid of your favorite files and folders (icons and names; long names scroll), centred on screen. Pick the size
+  (3×2 up to 8×6); more favorites scroll. A side list filters by type (folders, documents, images, code …) by click
+  or mouse wheel, and typing filters by name or pinyin.
+- Open it with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, from the tray, or by clicking the optional desktop
+  floating ball. The ball snaps to a screen edge and can tuck away, has adjustable opacity, hides while a game or
+  fullscreen app is in front on its screen, and adds files you drop on it to favorites.
 
 ### QuickSwitch for Open/Save dialogs
 
@@ -86,6 +95,7 @@ tray menu (**Update to vX.Y.Z**) — no need to download again.
 | <kbd>Shift</kbd>+<kbd>Del</kbd> | Move to Recycle Bin |
 | <kbd>Esc</kbd> | Clear the query, then close |
 | <kbd>Ctrl</kbd>+<kbd>G</kbd> (in a file dialog) | Jump to the current Explorer folder |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd> | Open the favorites panel (configurable) |
 
 ## Privacy
 

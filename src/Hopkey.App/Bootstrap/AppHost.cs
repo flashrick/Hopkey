@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using Hopkey.App.Explorer;
+using Hopkey.App.Favorites;
 using Hopkey.App.Hooks;
 using Hopkey.App.Infrastructure;
 using Hopkey.App.Launcher;
@@ -49,6 +50,8 @@ public sealed class AppHost
     private IconCache? _icons;
     private LauncherViewModel? _launcherVm;
     private LauncherWindow? _launcher;
+    private ActionExecutor? _executor;
+    private FavoritesPanelService _favorites = null!;
     private SettingsWindow? _settingsWindow;
     private SettingsViewModel? _settingsVm;
     private OnboardingWindow? _onboarding;
@@ -80,6 +83,8 @@ public sealed class AppHost
         _tray.ElevateRequested += RestartElevated;
         _tray.ExitRequested += Exit;
         _tray.GuideRequested += () => ShowOnboarding(auto: false);
+        _tray.FavoritesRequested += () => { if (!_paused) _favorites.ShowPanel(); };
+        _tray.BallToggled += () => _favorites.ToggleBall();
         _updates = new UpdateService(_ui, _settings, _tray);
         _updates.StatusChanged += () => { if (_settingsVm != null) _settingsVm.UpdateStatus = _updates.Status; };
 
@@ -94,6 +99,14 @@ public sealed class AppHost
         _hotkeys = new HotkeyService(_keyboard, _ui);
         _hotkeys.LauncherRequested += () => { ToggleLauncher(); _onboarding?.NotifyLauncherHotkey(); };
         _winEvents.Foreground += hwnd => _hotkeys.OnForeground(hwnd);
+        _favorites = new FavoritesPanelService(_settings, _history,
+            () => { EnsureLauncher(); return _icons!; }, () => { EnsureLauncher(); return _executor!; }, _ui);
+        _favorites.SettingsRequested += () => ShowSettings(3);
+        _favorites.BallStateChanged += on => _tray.SetBallState(on);
+        _favorites.Notice += text => _tray.ShowBalloon(text);
+        _winEvents.Foreground += hwnd => _favorites.OnExternalForeground(hwnd);
+        _hotkeys.FavoritesRequested += () => { if (!_paused) _favorites.TogglePanel(); };
+        _hotkeys.BlockedChanged += (blocked, hwnd) => _favorites.SetBlocked(blocked, hwnd);
         _hotkeys.RegistrationFailed += spec => _tray.ShowBalloon(LocalizationManager.F("Tray.HotkeyConflict", spec), true);
         _explorer = new ExplorerService(_history);
         _quickSwitch = new QuickSwitchService(_ui, _winEvents, _explorer, _hotkeys, _history, _settings);
@@ -121,6 +134,9 @@ public sealed class AppHost
 
         _ui.BeginInvoke(DispatcherPriority.ApplicationIdle, StartDeferred);
         _ui.BeginInvoke(DispatcherPriority.ApplicationIdle, () => _updates.Start(_options.Update));
+        _tray.SetBallState(s.FavoritesPanel.BallEnabled);
+        if (s.FavoritesPanel.BallEnabled)
+            _ui.BeginInvoke(DispatcherPriority.ApplicationIdle, () => _favorites.Apply(_settings.Current.FavoritesPanel));
         if (_options.ElevatedRestart) _ui.BeginInvoke(DispatcherPriority.ApplicationIdle, () => ShowSettings());
         else if (OnboardingPolicy.ShouldAutoShow(s.Onboarding!, _options.Autostart, _options.ElevatedRestart, _options.ForceOnboarding))
             _ui.BeginInvoke(DispatcherPriority.ApplicationIdle, () => ShowOnboarding(auto: true));
@@ -178,7 +194,7 @@ public sealed class AppHost
         _icons = new IconCache();
         _launcherVm = new LauncherViewModel(_engine!, _icons, _history, _settings, _ui);
         _launcherVm.UpdateIndexStatus(_index!.Status);
-        var exec = new ActionExecutor(_history, _settings, p => _index!.Index.RemovePath(p));
+        var exec = _executor = new ActionExecutor(_history, _settings, p => _index!.Index.RemovePath(p));
         _launcher = new LauncherWindow(_launcherVm, exec, _icons, NavigateContextAsync, () => SettingsWindow.OpenFolder(AppPaths.LogDirectory));
     }
 
@@ -332,6 +348,7 @@ public sealed class AppHost
                 _tray.UpdateTexts(_paused);
                 _launcherVm?.RefreshLocalization();
                 _quickSwitch.RefreshResources();
+                _favorites.Apply(n.FavoritesPanel);
             }
             if (o.General.Theme != n.General.Theme)
             {
@@ -340,8 +357,10 @@ public sealed class AppHost
             }
             if (o.General.Autostart != n.General.Autostart || o.General.AutostartElevated != n.General.AutostartElevated)
                 Task.Run(() => AutostartService.Apply(n.General, userChange: true));
-            if (!SectionEqual(o.Hotkeys, n.Hotkeys) || !SectionEqual(o.QuickSwitch, n.QuickSwitch))
+            if (!SectionEqual(o.Hotkeys, n.Hotkeys) || !SectionEqual(o.QuickSwitch, n.QuickSwitch) || o.FavoritesPanel.Hotkey != n.FavoritesPanel.Hotkey)
                 ApplyHotkeysAndQuickSwitch(n);
+            if (!SectionEqual(o.FavoritesPanel, n.FavoritesPanel)) _favorites.Apply(n.FavoritesPanel);
+            if (!SectionEqual(o.Favorites, n.Favorites)) _favorites.OnFavoritesChanged();
             if (_index != null)
             {
                 if (!SectionEqual(o.Exclusion, n.Exclusion))
@@ -360,7 +379,7 @@ public sealed class AppHost
 
     private void ApplyHotkeysAndQuickSwitch(AppSettings s)
     {
-        _hotkeys.Apply(s.Hotkeys, s.QuickSwitch, _paused);
+        _hotkeys.Apply(s.Hotkeys, s.QuickSwitch, s.FavoritesPanel, _paused);
         _quickSwitch.Apply(s.QuickSwitch, _paused);
         _typeToSearch.Apply(!_paused && s.Hotkeys.TypeToSearch);
     }
@@ -407,6 +426,7 @@ public sealed class AppHost
         try { _hotkeys.Dispose(); } catch { }
         try { _typeToSearch.Dispose(); } catch { }
         try { _quickSwitch.Dispose(); } catch { }
+        try { _favorites.Dispose(); } catch { }
         try
         {
             var idx = _index;

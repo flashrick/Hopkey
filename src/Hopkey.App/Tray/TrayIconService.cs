@@ -13,6 +13,9 @@ public sealed class TrayIconService : IDisposable
     private readonly Icon _paused;
     private readonly WinForms.ToolStripMenuItem _pauseItem;
     private readonly WinForms.ToolStripMenuItem _searchItem;
+    private readonly WinForms.ToolStripMenuItem _favoritesItem;
+    private readonly WinForms.ToolStripMenuItem _ballItem;
+    private bool _ballOn;
     private readonly WinForms.ToolStripMenuItem _settingsItem;
     private readonly WinForms.ToolStripMenuItem _guideItem;
     private readonly WinForms.ToolStripMenuItem _rebuildItem;
@@ -25,6 +28,8 @@ public sealed class TrayIconService : IDisposable
     private readonly WinForms.ContextMenuStrip _menu;
 
     public event Action? SearchRequested;
+    public event Action? FavoritesRequested;
+    public event Action? BallToggled;
     public event Action? SettingsRequested;
     public event Action? GuideRequested;
     public event Action? RebuildRequested;
@@ -40,6 +45,8 @@ public sealed class TrayIconService : IDisposable
         var menu = _menu = new WinForms.ContextMenuStrip();
         // Tag = Segoe Fluent Icons glyph, rendered as the item image by TrayMenuRenderer.
         _searchItem = new WinForms.ToolStripMenuItem("", null, (_, _) => SearchRequested?.Invoke()) { Tag = "" };
+        _favoritesItem = new WinForms.ToolStripMenuItem("", null, (_, _) => FavoritesRequested?.Invoke()) { Tag = "" };
+        _ballItem = new WinForms.ToolStripMenuItem("", null, (_, _) => BallToggled?.Invoke()) { Tag = "" };
         _settingsItem = new WinForms.ToolStripMenuItem("", null, (_, _) => SettingsRequested?.Invoke()) { Tag = "" };
         _guideItem = new WinForms.ToolStripMenuItem("", null, (_, _) => GuideRequested?.Invoke()) { Tag = "" }; // Lightbulb
         _rebuildItem = new WinForms.ToolStripMenuItem("", null, (_, _) => RebuildRequested?.Invoke()) { Tag = "" };
@@ -51,7 +58,7 @@ public sealed class TrayIconService : IDisposable
         _updateSeparator = new WinForms.ToolStripSeparator { Visible = false };
         menu.Items.AddRange(new WinForms.ToolStripItem[]
         {
-            _updateItem, _updateSeparator, _searchItem, _settingsItem, _guideItem, new WinForms.ToolStripSeparator(), _rebuildItem, _pauseItem, _adminItem,
+            _updateItem, _updateSeparator, _searchItem, _favoritesItem, _ballItem, _settingsItem, _guideItem, new WinForms.ToolStripSeparator(), _rebuildItem, _pauseItem, _adminItem,
             new WinForms.ToolStripSeparator(), _exitItem,
         });
         menu.Opening += (_, _) => TrayMenuRenderer.ApplyChrome(menu);
@@ -68,6 +75,9 @@ public sealed class TrayIconService : IDisposable
     {
         _searchItem.Text = LocalizationManager.T("Search");
         _settingsItem.Text = LocalizationManager.T("Settings");
+        _favoritesItem.Text = LocalizationManager.T("Tray.Favorites");
+        _ballItem.Text = LocalizationManager.T(_ballOn ? "Tray.HideBall" : "Tray.ShowBall");
+        _ballItem.Tag = _ballOn ? "" : ""; // Hide / RedEye
         _guideItem.Text = LocalizationManager.T("Tray.Guide");
         _rebuildItem.Text = LocalizationManager.T("RebuildIndex");
         _pauseItem.Text = LocalizationManager.T(paused ? "Resume" : "Pause");
@@ -78,6 +88,16 @@ public sealed class TrayIconService : IDisposable
         var tip = LocalizationManager.T("Tray.Tooltip") + (paused ? " (" + LocalizationManager.T("Paused") + ")" : "");
         _icon.Text = tip.Length > 63 ? tip[..63] : tip;
         _icon.Icon = paused ? _paused : _normal;
+        TrayMenuRenderer.Apply(_menu);
+    }
+
+    /// <summary>The floating ball was turned on/off: switch the menu item's text and glyph.</summary>
+    public void SetBallState(bool on)
+    {
+        if (_ballOn == on && !string.IsNullOrEmpty(_ballItem.Text)) return;
+        _ballOn = on;
+        _ballItem.Text = LocalizationManager.T(on ? "Tray.HideBall" : "Tray.ShowBall");
+        _ballItem.Tag = on ? "" : "";
         TrayMenuRenderer.Apply(_menu);
     }
 

@@ -17,6 +17,7 @@ public sealed class AppSettings
     public ExclusionSettings Exclusion { get; set; } = new();
     public SearchSettings Search { get; set; } = new();
     public List<FavoriteItem> Favorites { get; set; } = new();
+    public FavoritesPanelSettings FavoritesPanel { get; set; } = new();
     public List<WebSearchEngine> WebSearch { get; set; } = WebSearchEngine.Defaults();
     /// <summary>Null only while deserializing a settings.json written before onboarding existed (= existing user).</summary>
     public OnboardingState? Onboarding { get; set; }
@@ -91,6 +92,28 @@ public sealed class SearchSettings
     public bool ShowModified { get; set; }
     public bool ShowSize { get; set; }
     public ResultSortMode SortBy { get; set; } = ResultSortMode.Relevance;
+}
+
+/// <summary>Desktop floating ball + favorites panel (docs/FAVORITES-PANEL.md).</summary>
+public sealed class FavoritesPanelSettings
+{
+    public const int MinColumns = 3, MaxColumns = 8, MinRows = 2, MaxRows = 6;
+
+    public bool BallEnabled { get; set; }
+    /// <summary>Ball opacity while idle, 0.2–1.</summary>
+    public double BallOpacity { get; set; } = 0.8;
+    /// <summary>Slide the ball mostly off the screen edge while the mouse isn't over it.</summary>
+    public bool BallDockToEdge { get; set; } = true;
+    /// <summary>Monitor device name the ball sits on ("" = primary).</summary>
+    public string BallMonitor { get; set; } = "";
+    /// <summary>Which edge of the work area the ball is attached to.</summary>
+    public bool BallOnLeft { get; set; }
+    /// <summary>Vertical position as a fraction of the work area height (0 = top, 1 = bottom).</summary>
+    public double BallY { get; set; } = 0.4;
+    /// <summary>Hotkey that toggles the panel ("" = none).</summary>
+    public string Hotkey { get; set; } = "Ctrl+Alt+F";
+    public int Columns { get; set; } = 5;
+    public int Rows { get; set; } = 3;
 }
 
 public sealed class FavoriteItem
