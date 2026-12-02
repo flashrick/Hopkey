@@ -85,6 +85,27 @@ public sealed class IconCache : IDisposable
         return isFolder ? FolderPlaceholder : Placeholder;
     }
 
+    /// <summary>
+    /// Icon of an existing item at <paramref name="px"/> device pixels (favorites panel tiles). Falls back to the
+    /// 32px extension icon when the shell can't make one (missing file, offline share).
+    /// </summary>
+    public ImageSource GetLarge(string path, bool isFolder, int px, Action<ImageSource> onLoaded)
+    {
+        var key = px + "|" + path;
+        if (_byPath.TryGetValue(key, out var hit)) return hit;
+        string ext = isFolder ? "<folder>" : Path.GetExtension(path);
+        _thread.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () =>
+        {
+            var img = LoadShellItemIcon(path, px)
+                      ?? GetExtCached(ext)
+                      ?? (isFolder ? LoadExtIcon("folder", true) : LoadExtIcon(ext, false))
+                      ?? (isFolder ? FolderPlaceholder : Placeholder);
+            AddPath(key, img);
+            onLoaded(img);
+        });
+        return GetExtCached(ext) ?? (isFolder ? FolderPlaceholder : Placeholder);
+    }
+
     private ImageSource? GetExtCached(string ext) => _byExt.TryGetValue(ext, out var img) ? img : null;
 
     private void AddPath(string path, ImageSource img)
@@ -126,7 +147,7 @@ public sealed class IconCache : IDisposable
         }
     }
 
-    private static ImageSource? LoadShellItemIcon(string path)
+    private static ImageSource? LoadShellItemIcon(string path, int px = 32)
     {
         object? obj = null;
         IntPtr hbmp = IntPtr.Zero;
@@ -135,7 +156,7 @@ public sealed class IconCache : IDisposable
             var iid = ShellGuids.IID_IShellItemImageFactory;
             Shell32.SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out obj);
             if (obj is not IShellItemImageFactory f) return null;
-            if (f.GetImage(new SIZE(32, 32), SIIGBF.ICONONLY | SIIGBF.BIGGERSIZEOK, out hbmp) != 0 || hbmp == IntPtr.Zero) return null;
+            if (f.GetImage(new SIZE(px, px), SIIGBF.ICONONLY | SIIGBF.BIGGERSIZEOK, out hbmp) != 0 || hbmp == IntPtr.Zero) return null;
             return HBitmapToSource(hbmp);
         }
         catch { return null; }

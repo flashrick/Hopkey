@@ -73,6 +73,14 @@ public sealed class SettingsStore
         s.Exclusion ??= new();
         s.Search ??= new();
         s.Favorites ??= new();
+        s.FavoritesPanel ??= new();
+        var fp = s.FavoritesPanel;
+        fp.BallOpacity = double.IsFinite(fp.BallOpacity) ? Math.Clamp(fp.BallOpacity, 0.2, 1) : 0.8;
+        fp.BallY = double.IsFinite(fp.BallY) ? Math.Clamp(fp.BallY, 0, 1) : 0.4;
+        fp.BallMonitor ??= "";
+        fp.Hotkey ??= "";
+        fp.Columns = Math.Clamp(fp.Columns, FavoritesPanelSettings.MinColumns, FavoritesPanelSettings.MaxColumns);
+        fp.Rows = Math.Clamp(fp.Rows, FavoritesPanelSettings.MinRows, FavoritesPanelSettings.MaxRows);
         s.WebSearch ??= WebSearchEngine.Defaults();
         s.Hotkeys.DisabledProcesses ??= new();
         s.QuickSwitch.DisabledProcesses ??= new();
@@ -114,6 +122,7 @@ public sealed class SettingsStore
             s.Exclusion = next.Exclusion;
             s.Search = next.Search;
             s.Favorites = next.Favorites;
+            s.FavoritesPanel = next.FavoritesPanel;
             s.WebSearch = next.WebSearch;
             s.SchemaVersion = next.SchemaVersion;
         });

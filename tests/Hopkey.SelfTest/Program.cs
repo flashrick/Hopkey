@@ -53,6 +53,8 @@ public static class Program
             Section("Exclusion prune on index", PruneTests);
             Section("USN hard-link changes (temp folder)", HardLinkTests);
             Section("History", HistoryTests);
+            Section("Favorites ranking (temp folder)", FavoriteRankingTests);
+            Section("Favorites panel types + settings", FavoritesPanelTests);
             Section("User data export/import", UserDataTests);
             Section("Onboarding", OnboardingTests);
             Section("Updates", UpdateTests);
@@ -629,7 +631,99 @@ public static class Program
         h.SaveNow();
         var h2 = HistoryStore.Load(file);
         Check(h2.HasUsage(@"C:\a\x.txt") && h2.GetRecentFolders(5).Count == 2, "history persisted");
+
+        // Hidden from history: records dropped, not re-recorded, persisted, reversible.
+        var tmp = Path.GetTempPath();
+        h2.SetHidden(@"C:\a\x.txt", true);
+        h2.SetHidden(tmp, true);
+        Check(!h2.HasUsage(@"C:\a\x.txt") && h2.IsHidden(@"C:\a\x.txt"), "hide drops usage");
+        Check(!h2.GetRecentFolders(5).Any(r => Core.Util.PathUtil.Equal(r.Path, tmp)), "hide drops recent folder");
+        h2.RecordLaunch(@"C:\a\x.txt", UsageKind.File, "xt");
+        h2.RecordFolderVisit(tmp, FolderVisitSource.Explorer);
+        Check(!h2.HasUsage(@"C:\a\x.txt") && h2.GetRecentFolders(5).Count == 1, "hidden path not recorded");
+        h2.SaveNow();
+        var h3 = HistoryStore.Load(file);
+        Check(h3.IsHidden(@"C:\A\X.TXT") && h3.IsHidden(tmp), "hidden persisted (case-insensitive)");
+        Eq(h3.ExportData().Hidden.Count, 2, "hidden exported");
+        h3.SetHidden(@"C:\a\x.txt", false);
+        h3.RecordLaunch(@"C:\a\x.txt", UsageKind.File, null);
+        Check(h3.HasUsage(@"C:\a\x.txt"), "unhide records again");
+        h3.Dispose();
         File.Delete(file);
+    }
+
+    private static void FavoriteRankingTests()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "cl-selftest-fav-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(Path.Combine(root, "deep", "er"));
+        File.WriteAllText(Path.Combine(root, "report.txt"), "x");
+        File.WriteAllText(Path.Combine(root, "report-2024.txt"), "xx");
+        File.WriteAllText(Path.Combine(root, "report.md"), "xxx");
+        File.WriteAllText(Path.Combine(root, "deep", "er", "old quarterly report backup.txt"), "x");
+        var histFile = Path.Combine(Path.GetTempPath(), "cl-selftest-history-" + Guid.NewGuid().ToString("N") + ".json");
+        var hist = HistoryStore.Load(histFile);
+        try
+        {
+            var (fi, _, _) = CrawlTree(root);
+            var settings = new AppSettings();
+            var engine = new SearchEngine(new ISearchProvider[]
+            {
+                new IndexSearchProvider(fi, () => settings.Search),
+                new HistorySearchProvider(hist, () => settings),
+            }, hist, () => ExclusionMatcher.Empty, () => settings);
+            var before = engine.Search("report", CancellationToken.None).Where(r => r.Kind == ResultKind.File).ToList();
+            Check(before.Count >= 3, $"several report files found ({before.Count})");
+            var fav = before[^1].Path!;
+            Check(!fav.EndsWith("report.txt"), "least relevant file isn't the exact match");
+            settings.Favorites.Add(new FavoriteItem(fav));
+            var after = engine.Search("report", CancellationToken.None);
+            Check(after.Count > 0 && Core.Util.PathUtil.Equal(after[0].Path, fav) && after[0].IsFavorite, "favorite file listed first");
+            Eq(after.Count(r => Core.Util.PathUtil.Equal(r.Path, fav)), 1, "favorite not duplicated");
+            settings.Search.SortBy = ResultSortMode.SizeLargest;
+            after = engine.Search("report", CancellationToken.None);
+            Check(Core.Util.PathUtil.Equal(after[0].Path, fav), "favorite first with size sort");
+            settings.Search.SortBy = ResultSortMode.Relevance;
+            var md = engine.Search("ext:md report", CancellationToken.None);
+            Check(md.Count > 0 && md.All(r => r.Path!.EndsWith(".md", StringComparison.OrdinalIgnoreCase)), "favorite respects ext filter");
+            var empty = engine.Search("", CancellationToken.None);
+            Check(empty.Count > 0 && Core.Util.PathUtil.Equal(empty[0].Path, fav), "favorite first on empty query");
+        }
+        finally
+        {
+            hist.Dispose();
+            try { File.Delete(histFile); } catch { }
+            try { Directory.Delete(root, true); } catch { }
+        }
+    }
+
+    private static void FavoritesPanelTests()
+    {
+        Eq(FileCategoryClassifier.Classify(@"C:\a\Report.DOCX", false), FileCategory.Document, "docx is a document");
+        Eq(FileCategoryClassifier.Classify(@"C:\a\photo.HEIC", false), FileCategory.Image, "heic is an image");
+        Eq(FileCategoryClassifier.Classify(@"C:\a\clip.mkv", false), FileCategory.Video, "mkv is a video");
+        Eq(FileCategoryClassifier.Classify(@"C:\a\song.flac", false), FileCategory.Audio, "flac is audio");
+        Eq(FileCategoryClassifier.Classify(@"C:\a\pack.7z", false), FileCategory.Archive, "7z is an archive");
+        Eq(FileCategoryClassifier.Classify(@"C:\a\Tool.lnk", false), FileCategory.Program, "lnk is a program");
+        Eq(FileCategoryClassifier.Classify(@"C:\a\main.ts", false), FileCategory.Code, "ts is code");
+        Eq(FileCategoryClassifier.Classify(@"C:\a\data.bin", false), FileCategory.Other, "unknown ext is other");
+        Eq(FileCategoryClassifier.Classify(@"C:\a\noext", false), FileCategory.Other, "no ext is other");
+        Eq(FileCategoryClassifier.Classify(@"C:\a\photos.png", true), FileCategory.Folder, "directory wins over its name");
+
+        var d = new AppSettings().FavoritesPanel;
+        Check(!d.BallEnabled && d.BallDockToEdge && d.Hotkey == "Ctrl+Alt+F" && d.Columns == 5 && d.Rows == 3, "panel defaults");
+
+        // Out-of-range values in settings.json are clamped on load; a missing section is created.
+        var file = Path.Combine(Path.GetTempPath(), "cl-fav-settings-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            File.WriteAllText(file, "{\"favoritesPanel\":{\"ballOpacity\":5,\"ballY\":-1,\"columns\":40,\"rows\":0}}");
+            var s = SettingsStore.Load(file).Current.FavoritesPanel;
+            Check(s.BallOpacity == 1 && s.BallY == 0 && s.Columns == FavoritesPanelSettings.MaxColumns && s.Rows == FavoritesPanelSettings.MinRows,
+                $"panel settings clamped ({s.BallOpacity}, {s.BallY}, {s.Columns}x{s.Rows})");
+            File.WriteAllText(file, "{\"favoritesPanel\":null}");
+            Check(SettingsStore.Load(file).Current.FavoritesPanel != null, "missing panel section recreated");
+        }
+        finally { try { File.Delete(file); } catch { } }
     }
 
     private static void OnboardingTests()

@@ -32,7 +32,7 @@ public sealed class SearchResult
     public string? CopyText { get; init; }
     /// <summary>Group label for empty-query views ("收藏", "最近使用", "最近文件夹").</summary>
     public string? Group { get; init; }
-    public bool IsFavorite { get; init; }
+    public bool IsFavorite { get; set; }
     public bool IsUwp { get; init; }
 
     public bool IsFileSystem => Kind is ResultKind.File or ResultKind.Folder || (Kind == ResultKind.App && !IsUwp);

@@ -157,6 +157,14 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
                 s.Exclusion = copy.Exclusion;
                 s.Search = copy.Search;
                 s.Favorites = copy.Favorites;
+                // Not the ball's position: the ball saves that itself while this page may be open.
+                var fp = copy.FavoritesPanel;
+                s.FavoritesPanel.BallEnabled = fp.BallEnabled;
+                s.FavoritesPanel.BallOpacity = fp.BallOpacity;
+                s.FavoritesPanel.BallDockToEdge = fp.BallDockToEdge;
+                s.FavoritesPanel.Hotkey = fp.Hotkey;
+                s.FavoritesPanel.Columns = fp.Columns;
+                s.FavoritesPanel.Rows = fp.Rows;
                 s.WebSearch = ValidWeb(copy.WebSearch) ? copy.WebSearch : s.WebSearch;
             });
         }
@@ -235,7 +243,8 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         if (string.IsNullOrEmpty(value)) { HotkeyError = ""; return true; }
         var spec = HotkeySpec.Parse(value);
         // Already registered by us -> probing fails; only probe when it differs from the current registrations.
-        bool ours = value == _store.Current.Hotkeys.Launcher || value == _store.Current.Hotkeys.LauncherAlt;
+        bool ours = value == _store.Current.Hotkeys.Launcher || value == _store.Current.Hotkeys.LauncherAlt
+                    || value == _store.Current.FavoritesPanel.Hotkey;
         bool ok = spec.IsValid && (ours || ProbeHotkey == null || ProbeHotkey(spec));
         HotkeyError = ok ? "" : LocalizationManager.T("Settings.HotkeyInvalid") + ": " + value;
         return ok;
@@ -367,6 +376,29 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ExcludeSystem));
         Schedule();
     }
+
+    // ---------------- Favorites: floating ball + panel
+    public bool BallEnabled { get => _draft.FavoritesPanel.BallEnabled; set { _draft.FavoritesPanel.BallEnabled = value; OnPropertyChanged(); Schedule(); } }
+    public bool BallDock { get => _draft.FavoritesPanel.BallDockToEdge; set { _draft.FavoritesPanel.BallDockToEdge = value; OnPropertyChanged(); Schedule(); } }
+    public List<Choice<int>> BallOpacities { get; } = Enumerable.Range(2, 9).Reverse().Select(i => new Choice<int>(i * 10, $"{i * 10}%")).ToList();
+    public int BallOpacity
+    {
+        get => (int)Math.Round(_draft.FavoritesPanel.BallOpacity * 10) * 10;
+        set { _draft.FavoritesPanel.BallOpacity = Math.Clamp(value, 20, 100) / 100.0; OnPropertyChanged(); Schedule(); }
+    }
+    public string FavHotkey
+    {
+        get => _draft.FavoritesPanel.Hotkey;
+        set
+        {
+            if (!ValidateHotkey(value)) { System.Windows.Application.Current.Dispatcher.BeginInvoke(() => OnPropertyChanged(nameof(FavHotkey))); return; }
+            _draft.FavoritesPanel.Hotkey = value ?? ""; OnPropertyChanged(); Schedule();
+        }
+    }
+    public List<int> FavColumnChoices { get; } = Enumerable.Range(FavoritesPanelSettings.MinColumns, FavoritesPanelSettings.MaxColumns - FavoritesPanelSettings.MinColumns + 1).ToList();
+    public List<int> FavRowChoices { get; } = Enumerable.Range(FavoritesPanelSettings.MinRows, FavoritesPanelSettings.MaxRows - FavoritesPanelSettings.MinRows + 1).ToList();
+    public int FavColumns { get => _draft.FavoritesPanel.Columns; set { _draft.FavoritesPanel.Columns = value; OnPropertyChanged(); Schedule(); } }
+    public int FavRows { get => _draft.FavoritesPanel.Rows; set { _draft.FavoritesPanel.Rows = value; OnPropertyChanged(); Schedule(); } }
 
     // ---------------- Favorites
     public void AddFavorite(string path)

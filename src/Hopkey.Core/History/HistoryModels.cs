@@ -28,4 +28,6 @@ public sealed class HistoryData
     public List<RecentFolder> RecentFolders { get; set; } = new();
     /// <summary>Launcher type-filter chip clicks, by filter token ("folder:", "app:", "ext:pdf").</summary>
     public Dictionary<string, int> FacetUsage { get; set; } = new();
+    /// <summary>Paths the user chose never to show in history (not recorded, not listed as recent).</summary>
+    public List<string> Hidden { get; set; } = new();
 }

@@ -1,0 +1,56 @@
+<!-- Desktop floating ball: a round keycap with the hop arc (docs/FAVORITES-PANEL.md §3). -->
+<Window x:Class="Hopkey.App.Favorites.FloatingBallWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hopkey ball" Width="56" Height="56"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        ShowInTaskbar="False" Topmost="True" ShowActivated="False" AllowDrop="True"
+        WindowStartupLocation="Manual" Left="-10000" Top="-10000"
+        UseLayoutRounding="True">
+    <Grid x:Name="Root" Width="44" Height="44" HorizontalAlignment="Center" VerticalAlignment="Center"
+          Background="Transparent" RenderTransformOrigin="0.5,0.5" Cursor="Hand">
+        <Grid.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform x:Name="HoverScale" />
+                <TranslateTransform x:Name="PressShift" />
+                <!-- Tucked: slides towards the screen edge and is clipped by the window -->
+                <TranslateTransform x:Name="TuckShift" />
+            </TransformGroup>
+        </Grid.RenderTransform>
+        <!-- Soft shadow (layered windows get no DWM shadow) -->
+        <Ellipse Margin="1,4,1,-2" Fill="#000000" Opacity="0.16" IsHitTestVisible="False">
+            <Ellipse.Effect>
+                <BlurEffect Radius="6" />
+            </Ellipse.Effect>
+        </Ellipse>
+        <!-- Two-tone on purpose, the same in both themes: a mid-tone indigo body with a dark outline and a light inner
+             highlight, so the ball stays visible over white and over dark windows alike. -->
+        <!-- Lip: the keycap's darker underside, 2px lower -->
+        <Ellipse x:Name="Lip" Margin="0,2,0,-2" Fill="#3B37B5" Stroke="#59000000" StrokeThickness="1" />
+        <Ellipse x:Name="Face" Stroke="#59000000" StrokeThickness="1">
+            <Ellipse.Fill>
+                <LinearGradientBrush StartPoint="0.2,0" EndPoint="0.8,1">
+                    <GradientStop Color="#7C7FF5" Offset="0" />
+                    <GradientStop Color="#5558E8" Offset="0.55" />
+                    <GradientStop Color="#4338CA" Offset="1" />
+                </LinearGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <Ellipse Margin="1.5" Stroke="#8CFFFFFF" StrokeThickness="1" IsHitTestVisible="False" />
+        <Ellipse x:Name="Ring" Margin="-2" Stroke="{DynamicResource Brush.Hop}" StrokeThickness="2" Opacity="0" />
+        <Path Width="22" Height="14" Stretch="Uniform" Data="{StaticResource Geo.HopArc}"
+              Stroke="White" StrokeThickness="2.4"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+              RenderTransformOrigin="0.5,0.5" Margin="0,2,0,0">
+            <Path.RenderTransform>
+                <RotateTransform Angle="-9" />
+            </Path.RenderTransform>
+        </Path>
+        <!-- Favorites badge -->
+        <Border Width="16" Height="16" CornerRadius="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0"
+                Background="White" BorderBrush="#3B37B5" BorderThickness="1.5">
+            <TextBlock Text="&#xE735;" FontFamily="{DynamicResource Font.Icon}" FontSize="8" Foreground="#4F46E5"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+    </Grid>
+</Window>
