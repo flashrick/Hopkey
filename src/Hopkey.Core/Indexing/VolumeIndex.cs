@@ -295,10 +295,19 @@ public sealed class VolumeIndex
         return removed;
     }
 
-    /// <summary>Rename/move. Shorter-or-equal names are overwritten in place; longer names append a new entry.</summary>
+    /// <summary>
+    /// Rename/move. Shorter-or-equal names are overwritten in place; longer names append a new entry.
+    /// Returns -1 (index unchanged) for the root, or when the move would put a folder inside its own subtree.
+    /// </summary>
     internal int RenameOrMove(int i, int newParent, ReadOnlySpan<char> newName, IndexEntryFlags? newFlags)
     {
+        if (i <= 0 || i >= CountInternal || newParent < 0 || newParent >= CountInternal) return -1;
         bool isDir = IsDirectory(i);
+        if (isDir && IsSelfOrDescendant(newParent, i))
+        {
+            Logger.Warn($"Index: refused to move '{GetName(i)}' under its own subtree");
+            return -1;
+        }
         string? oldDirPath = isDir && DirPaths != null ? PathUtil.TrimEndSeparator(GetFullPath(i)) : null;
         if (newName.Length > 255) newName = newName[..255];
         int result = i;
@@ -342,6 +351,16 @@ public sealed class VolumeIndex
         }
         Dirty = true;
         return result;
+    }
+
+    /// <summary>Is <paramref name="node"/> equal to <paramref name="ancestor"/> or below it? (Bounded walk; a cycle counts as yes.)</summary>
+    private bool IsSelfOrDescendant(int node, int ancestor)
+    {
+        for (int j = node, guard = 0; j > 0; j = Parent[j])
+        {
+            if (j == ancestor || ++guard > 4096) return true;
+        }
+        return false;
     }
 
     private void RemoveDirPathsUnder(string oldDirPath)

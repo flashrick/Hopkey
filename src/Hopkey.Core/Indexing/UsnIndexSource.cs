@@ -475,8 +475,9 @@ internal static class UsnChangeApplier
                 var flags = FlagsUtil.FromAttributes(c.Attributes);
                 if (exists)
                 {
-                    if (v.Parent[idx] != parent || !v.GetName(idx).SequenceEqual(c.Name))
-                        v.RenameOrMove(idx, parent, c.Name, flags);
+                    if ((v.Parent[idx] != parent || !v.GetName(idx).SequenceEqual(c.Name))
+                        && v.RenameOrMove(idx, parent, c.Name, flags) < 0)
+                        v.NeedsRebuild = true; // refused: the index disagrees with the disk
                 }
                 else
                 {

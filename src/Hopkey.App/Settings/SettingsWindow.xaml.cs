@@ -251,7 +251,7 @@ public partial class SettingsWindow : Window
         try
         {
             Directory.CreateDirectory(dir);
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+            Hopkey.Core.Native.UnelevatedShell.Open("explorer.exe", $"\"{dir}\"");
         }
         catch (Exception ex) { Logger.Warn("Open folder failed", ex); }
     }
