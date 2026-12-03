@@ -506,7 +506,12 @@ public static class Program
             if (level == "") level = null;
         }
         try { File.Delete(marker); } catch { }
-        Eq(level, "MEDIUM", $"launched process is not elevated (this test elevated={ElevationHelper.IsSelfElevated})");
+        // The launch inherits Explorer's level: medium normally; high only where Explorer itself is elevated (UAC off,
+        // e.g. CI runners), and then nothing could start lower anyway.
+        User32.GetWindowThreadProcessId(User32.GetShellWindow(), out uint shellPid);
+        bool shellElevated = shellPid != 0 && ElevationHelper.IsProcessElevated(shellPid);
+        Eq(level, shellElevated ? "HIGH" : "MEDIUM",
+            $"launched process runs at Explorer's level (test elevated={ElevationHelper.IsSelfElevated}, explorer elevated={shellElevated})");
     }
 
     private static void IndexEndToEnd()
