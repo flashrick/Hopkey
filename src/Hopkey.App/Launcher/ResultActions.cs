@@ -116,17 +116,18 @@ public sealed class ActionExecutor
                 if (r.Kind == ResultKind.Calculator) return Execute(r, ResultActionKind.CopyResult, query, owner);
                 if (r.Kind == ResultKind.Web) return Execute(r, ResultActionKind.SearchWeb, query, owner);
                 if (path == null) return false;
+                // Always as the signed-in user, even when Hopkey runs elevated (only RunAsAdmin elevates).
                 if (r.IsUwp || path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
-                    Shell32.ShellExecute("explorer.exe", "\"" + path + "\"");
+                    UnelevatedShell.Open("explorer.exe", "\"" + path + "\"");
                 else
-                    Shell32.ShellExecute(path, null, null, r.Kind == ResultKind.Folder ? null : PathUtil.GetParent(path));
+                    UnelevatedShell.Open(path, null, r.Kind == ResultKind.Folder ? null : PathUtil.GetParent(path));
                 RecordLaunch(r, query);
                 return true;
             case ResultActionKind.OpenFolder:
             case ResultActionKind.OpenFileLocation:
                 if (path == null) return false;
                 if (!Shell32.OpenFolderAndSelect(path))
-                    Shell32.ShellExecute("explorer.exe", $"/select,\"{path}\"");
+                    UnelevatedShell.Open("explorer.exe", $"/select,\"{path}\"");
                 RecordLaunch(r, query);
                 return true;
             case ResultActionKind.RunAsAdmin:
@@ -183,7 +184,7 @@ public sealed class ActionExecutor
             }
             case ResultActionKind.SearchWeb:
                 if (path == null) return false;
-                Shell32.ShellExecute(path);
+                UnelevatedShell.Open(path);
                 return true;
             case ResultActionKind.CopyResult:
                 Clipboard.SetText(r.CopyText ?? r.Title);
@@ -219,13 +220,22 @@ public sealed class ActionExecutor
 
     public static void OpenTerminal(string dir)
     {
+        var psArgs = $"-NoExit -Command Set-Location -LiteralPath '{dir.Replace("'", "''")}'";
+        if (ElevationHelper.IsSelfElevated)
+        {
+            // The Explorer hand-off can't report "not found", so pick the terminal up front.
+            var wt = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "wt.exe");
+            if (File.Exists(wt)) UnelevatedShell.Open("wt.exe", $"-d \"{dir}\"");
+            else UnelevatedShell.Open("powershell.exe", psArgs, dir);
+            return;
+        }
         try
         {
             Shell32.ShellExecute("wt.exe", $"-d \"{dir}\"");
         }
         catch (Win32Exception)
         {
-            Shell32.ShellExecute("powershell.exe", $"-NoExit -Command Set-Location -LiteralPath '{dir.Replace("'", "''")}'", null, dir);
+            Shell32.ShellExecute("powershell.exe", psArgs, null, dir);
         }
     }
 }

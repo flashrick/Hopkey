@@ -138,7 +138,10 @@ internal static class PathChangeApplier
                 break;
             case ChangeKind.Renamed:
             {
-                bool had = c.OldFullPath != null && TryFind(v, c.OldFullPath, childMap, out int old) && Rename(v, old, path, m);
+                // FileSystemWatcher reports a rename whose old name it never saw (split buffer, moved in from outside)
+                // with the watched folder itself as the old path: that is a create, never a rename of the root.
+                bool had = c.OldFullPath != null && !PathUtil.Equal(c.OldFullPath, v.RootPath)
+                           && TryFind(v, c.OldFullPath, childMap, out int old) && old > 0 && Rename(v, old, path, m);
                 if (!had) Create(v, path, m, childMap);
                 break;
             }
@@ -165,8 +168,11 @@ internal static class PathChangeApplier
             v.DeleteSubtree(idx);
             return true;
         }
-        v.RenameOrMove(idx, parent, Path.GetFileName(newPath), null);
-        return true;
+        if (v.RenameOrMove(idx, parent, Path.GetFileName(newPath), null) >= 0) return true;
+        // Refused (would create a cycle: the index disagrees with the disk). Drop the old entry; the caller re-creates
+        // the new path from what is on disk.
+        v.DeleteSubtree(idx);
+        return false;
     }
 
     private static void Create(VolumeIndex v, string path, ExclusionMatcher m, Dictionary<(int, string), int> childMap)

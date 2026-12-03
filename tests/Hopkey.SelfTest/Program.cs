@@ -59,6 +59,7 @@ public static class Program
             Section("Onboarding", OnboardingTests);
             Section("Updates", UpdateTests);
             Section("Game detection", GameTests);
+            Section("Non-elevated launch via Explorer", UnelevatedLaunchTests);
         }
         if (perf) Section($"Performance (synthetic {entries:N0} entries)", () => PerfBenchmark(entries));
         if (crawlDir != null) Section($"Crawl benchmark {crawlDir}", () => CrawlBenchmark(crawlDir));
@@ -477,6 +478,37 @@ public static class Program
     private static bool Has(IReadOnlyList<SearchResult> r, string fileName) =>
         r.Any(x => string.Equals(Path.GetFileName(x.Path), fileName, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// Hands a hidden cmd to the desktop Explorer and checks it ran at medium integrity (the signed-in user's level),
+    /// even when this test process is elevated.
+    /// </summary>
+    private static void UnelevatedLaunchTests()
+    {
+        var marker = Path.Combine(Path.GetTempPath(), "hk-unelevated-" + Guid.NewGuid().ToString("N") + ".txt");
+        bool ok = false;
+        string? why = null;
+        var t = new Thread(() =>
+        {
+            ok = UnelevatedShell.TryViaExplorer("cmd.exe",
+                $"/c (whoami /groups | find \"S-1-16-12288\" >nul && echo HIGH || echo MEDIUM) > \"{marker}\"",
+                Path.GetTempPath(), out why, hidden: true);
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        t.Join();
+        Check(ok, $"Explorer accepted the launch ({why})");
+        if (!ok) return;
+        string? level = null;
+        for (int i = 0; i < 100 && level == null; i++)
+        {
+            Thread.Sleep(100);
+            try { if (File.Exists(marker)) level = File.ReadAllText(marker).Trim(); } catch (IOException) { }
+            if (level == "") level = null;
+        }
+        try { File.Delete(marker); } catch { }
+        Eq(level, "MEDIUM", $"launched process is not elevated (this test elevated={ElevationHelper.IsSelfElevated})");
+    }
+
     private static void IndexEndToEnd()
     {
         var root = MakeTree();
@@ -533,6 +565,21 @@ public static class Program
             Apply(v, m, new IndexChange(ChangeKind.Renamed, 0, 0, null, 0, dst2, dst));
             var mv = Find(fi, "moved-in");
             Check(mv.Any(x => x.Path!.Contains("incoming-renamed-folder")), $"children follow dir rename [{string.Join(",", mv.Select(x => x.Path))}]");
+
+            // FSW rename whose old name was lost: OldFullPath is the watched root. Must be a create, never a root rename.
+            var lostOld = Path.Combine(root, "projects", "alpha", "4370edef-2bc5-47df-b309-c9f7f3e15ff9.tmp-kept");
+            File.WriteAllText(lostOld, "x");
+            Apply(v, m, new IndexChange(ChangeKind.Renamed, 0, 0, null, 0, lostOld, root));
+            Check(!v.IsDeleted(0), "root not touched by rename with lost old name");
+            Check(Has(Find(fi, "4370edef"), Path.GetFileName(lostOld)), "lost-old-name rename indexed as create");
+            var paths = Enumerable.Range(1, v.Count - 1).Where(i => !v.IsDeleted(i)).Select(v.GetFullPath).ToList();
+            Check(paths.All(p => File.Exists(p) || Directory.Exists(p)), "every indexed path still exists on disk");
+            // Moving a folder under its own subtree is refused (would make a parent cycle)
+            bool foundProj = v.TryFindDirectory(Path.Combine(root, "projects"), out int projIdx);
+            bool foundAlpha = v.TryFindDirectory(Path.Combine(root, "projects", "alpha"), out int alphaIdx);
+            Check(foundProj && foundAlpha && v.RenameOrMove(projIdx, alphaIdx, "projects", null) < 0, "move into own subtree refused");
+            Check(v.RenameOrMove(0, alphaIdx, "a-long-root-name", null) < 0, "root rename refused");
+            Check(v.GetFullPath(alphaIdx) == Path.Combine(root, "projects", "alpha"), "paths intact after refused moves");
 
             // Launcher "Delete" action: drop a file / a folder subtree from the index right away
             var mainCs = Path.Combine(root, "projects", "alpha", "main.cs");
