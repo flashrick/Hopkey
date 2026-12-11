@@ -44,8 +44,9 @@ public static class UnelevatedShell
             if (type == null) { failure = "ShellWindows not registered"; return false; }
             windows = Activator.CreateInstance(type);
             object? loc = null, root = null;
-            desktop = ((IShellWindows)windows!).FindWindowSW(ref loc, ref root, SWC_DESKTOP, out _, SWFO_NEEDDISPATCH);
+            desktop = ((IShellWindows)windows!).FindWindowSW(ref loc, ref root, SWC_DESKTOP, out int desktopHwnd, SWFO_NEEDDISPATCH);
             if (desktop == null) { failure = "no desktop window"; return false; }
+            if (!hidden) PassForegroundRights(desktopHwnd);
             var sid = SID_STopLevelBrowser;
             var iid = IID_IShellBrowser;
             ((IServiceProvider)desktop).QueryService(ref sid, ref iid, out var b);
@@ -69,6 +70,23 @@ public static class UnelevatedShell
             foreach (var o in new[] { app, folderView, view, browser, desktop, windows })
                 if (o != null && Marshal.IsComObject(o)) Marshal.ReleaseComObject(o);
         }
+    }
+
+    /// <summary>
+    /// Explorer, not Hopkey, starts the process, and Explorer isn't the foreground process, so Windows' foreground lock
+    /// would keep the new window behind (taskbar flash only). While Hopkey still owns the foreground, hand the right on:
+    /// to Explorer itself, and to any process (ASFW_ANY) so the program Explorer starts may activate its first window.
+    /// Windows revokes the grant on the user's next input, so it can't be abused later.
+    /// </summary>
+    private static void PassForegroundRights(int desktopHwnd)
+    {
+        const int ASFW_ANY = -1;
+        if (desktopHwnd != 0)
+        {
+            User32.GetWindowThreadProcessId((IntPtr)desktopHwnd, out uint pid);
+            if (pid != 0) User32.AllowSetForegroundWindow((int)pid);
+        }
+        User32.AllowSetForegroundWindow(ASFW_ANY);
     }
 
     // ------------------------------------------------------------------ COM interfaces (vtable order matters)
