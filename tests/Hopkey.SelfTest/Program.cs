@@ -324,6 +324,13 @@ public static class Program
         var def = ExclusionMatcher.Create(new ExclusionSettings());
         Check(def.IsExcludedPath(@"C:\proj\.git\objects", true), "default .git excluded");
         Check(def.IsExcludedPath(Environment.ExpandEnvironmentVariables(@"%SystemRoot%\WinSxS\x"), true), "default WinSxS excluded");
+        var recent = Environment.ExpandEnvironmentVariables(@"%APPDATA%\Microsoft\Windows\Recent");
+        Check(def.IsExcludedPath(recent, true), "default Recent excluded");
+        Check(def.IsExcludedPath(recent + @"\AutomaticDestinations\x.automaticDestinations-ms", false), "default Recent subtree excluded");
+        Check(!def.IsExcludedPath(Environment.ExpandEnvironmentVariables(@"%APPDATA%\Microsoft\Windows\Start Menu"), true), "Start Menu kept");
+        var merged = new List<ExclusionRule> { new(ExclusionKind.Name, ".git", ExclusionTarget.DirectoriesOnly, true) };
+        DefaultExclusions.MergeMissingBuiltIns(merged);
+        Check(merged.Exists(r => r.Pattern == @"%APPDATA%\Microsoft\Windows\Recent"), "upgrade merges Recent rule");
     }
 
     private static void NameMatcherTests()
