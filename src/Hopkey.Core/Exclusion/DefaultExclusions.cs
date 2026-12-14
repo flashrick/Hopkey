@@ -20,6 +20,15 @@ public static class DefaultExclusions
         new(ExclusionKind.Path, @"%SystemRoot%\servicing", ExclusionTarget.DirectoriesOnly, true),
         new(ExclusionKind.Path, @"%SystemRoot%\SoftwareDistribution", ExclusionTarget.DirectoriesOnly, true),
         new(ExclusionKind.Path, @"%TEMP%", ExclusionTarget.DirectoriesOnly, true),
+        new(ExclusionKind.Path, @"%SystemRoot%\Temp", ExclusionTarget.DirectoriesOnly, true),
+        new(ExclusionKind.Path, @"%SystemRoot%\Prefetch", ExclusionTarget.DirectoriesOnly, true),
+        // Per-user shell bookkeeping: recent-item shortcuts, jump lists, caches and crash dumps.
+        new(ExclusionKind.Path, @"%APPDATA%\Microsoft\Windows\Recent", ExclusionTarget.DirectoriesOnly, true),
+        new(ExclusionKind.Path, @"%LOCALAPPDATA%\Microsoft\Windows\INetCache", ExclusionTarget.DirectoriesOnly, true),
+        new(ExclusionKind.Path, @"%LOCALAPPDATA%\Microsoft\Windows\WebCache", ExclusionTarget.DirectoriesOnly, true),
+        new(ExclusionKind.Path, @"%LOCALAPPDATA%\Microsoft\Windows\Explorer", ExclusionTarget.DirectoriesOnly, true),
+        new(ExclusionKind.Path, @"%LOCALAPPDATA%\CrashDumps", ExclusionTarget.DirectoriesOnly, true),
+        new(ExclusionKind.Path, @"%LOCALAPPDATA%\D3DSCache", ExclusionTarget.DirectoriesOnly, true),
         new(ExclusionKind.Path, @"%ProgramData%\Package Cache", ExclusionTarget.DirectoriesOnly, true),
     };
 
