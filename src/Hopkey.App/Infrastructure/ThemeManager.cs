@@ -212,7 +212,9 @@ public static class ThemeManager
         d["Font.Family"] = F("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI");
         d["Font.Display"] = F("Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI");
         d["Font.Small"] = F("Segoe UI Variable Small, Segoe UI, Microsoft YaHei UI");
-        d["Font.Mono"] = F("Cascadia Mono, Consolas, Microsoft YaHei UI");
+        // Only fonts that live in C:\Windows\Fonts. Cascadia Mono comes from the Windows Terminal package: when the Store
+        // updates Terminal, the font file moves and every text layout using it throws FileNotFoundException until restart.
+        d["Font.Mono"] = F("Consolas, Microsoft YaHei UI");
         d["Font.Numeric"] = F("Bahnschrift, Segoe UI, Microsoft YaHei UI");
         d["Font.Icon"] = F("Segoe Fluent Icons, Segoe MDL2 Assets");
         return d;

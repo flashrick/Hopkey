@@ -147,7 +147,7 @@ public static void EnableShadow(IntPtr hwnd)
 | `Font.Family`（已有） | `Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI` |
 | `Font.Display` | `Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI` |
 | `Font.Small` | `Segoe UI Variable Small, Segoe UI, Microsoft YaHei UI` |
-| `Font.Mono` | `Cascadia Mono, Consolas, Microsoft YaHei UI` |
+| `Font.Mono` | `Consolas, Microsoft YaHei UI` |
 | `Font.Numeric` | `Bahnschrift, Segoe UI, Microsoft YaHei UI` |
 | `Font.Icon` | `Segoe Fluent Icons, Segoe MDL2 Assets` |
 

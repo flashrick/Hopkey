@@ -5,7 +5,7 @@
     so keep them consistent. Bump the version here, and only here, for a release.
   -->
   <PropertyGroup>
-    <Version>0.9.3</Version>
+    <Version>0.9.4</Version>
     <Product>Hopkey</Product>
     <Company>Hopkey contributors</Company>
     <Authors>flashrick</Authors>
